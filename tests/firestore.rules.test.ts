@@ -8,6 +8,7 @@ import {documentsFor,tokenHash,type Lesson} from '../src/firebase-data.ts';
 import {ownerAction,ownerRead,watchOwnerCourse} from '../src/firebase-repository.ts';
 import {saveCourseLists} from '../src/firebase-course-management.ts';
 import {writeClassBookEntry} from '../src/firebase-classbook.ts';
+import {statsDays} from '../src/school-stats.ts';
 
 let env:RulesTestEnvironment,ownerDb:Firestore,otherDb:Firestore,groupDb:Firestore,publicDb:Firestore;
 let firstHash:string,secondHash:string,student:string,secondStudent:string;
@@ -508,15 +509,16 @@ test('class book entries are class-scoped, conflict-checked and follow renewed l
 });
 
 test('the school overview reads only the latest lessons and teacher days through the class links',async()=>{
- const id='overview-course',s=initial(2),dates=['2026-01-06','2026-01-08','2026-01-10','2026-01-13','2026-01-15','2026-01-17','2099-01-01'];
+ const id='overview-course',s=initial(2),dates=[...Array.from({length:12},(_,i)=>`2026-01-${String(i*2+2).padStart(2,'0')}`),'2099-01-01'],today='2026-01-23';
  for(const g of s.groups)mutate(s,{action:'addStudents',names:'P '+g.id,group:g.id});
  mutate(s,{action:'group',id:s.groups[0].id,name:'K1',l1:'T'});mutate(s,{action:'sessions',dates});
  const batch=writeBatch(ownerDb);for(const [path,value] of await documentsFor(s,id,'owner',0))batch.set(doc(ownerDb,path),value);await batch.commit();
- const hash=await tokenHash(s.groups[0].token!),staff=await tokenHash(s.school!.staff),today='2026-01-16';
- const recent=(...path:string[])=>query(collection(groupDb,path[0],...path.slice(1)),where('date','<=',today),orderBy('date','desc'),limit(5));
+ const hash=await tokenHash(s.groups[0].token!),staff=await tokenHash(s.school!.staff);
+ const recent=(...path:string[])=>query(collection(groupDb,path[0],...path.slice(1)),where('date','<=',today),orderBy('date','desc'),limit(statsDays));
  const lessons=await assertSucceeds(getDocs(recent('channels',hash,'lessons')));
- assert.deepEqual(lessons.docs.map(d=>d.id),['2026-01-15','2026-01-13','2026-01-10','2026-01-08','2026-01-06']);
- const days=await assertSucceeds(getDocs(recent('staff',staff,'days')));assert.equal(days.size,5);assert.equal(days.docs[0].id,'2026-01-15');
- await assertFails(getDocs(query(collection(publicDb,'channels',hash,'lessons'),where('date','<=',today),orderBy('date','desc'),limit(5))));
+ // Ten newest lessons up to today; older and future lessons are not read.
+ assert.deepEqual(lessons.docs.map(d=>d.id),['2026-01-22','2026-01-20','2026-01-18','2026-01-16','2026-01-14','2026-01-12','2026-01-10','2026-01-08','2026-01-06','2026-01-04']);
+ const days=await assertSucceeds(getDocs(recent('staff',staff,'days')));assert.equal(days.size,10);assert.equal(days.docs[0].id,'2026-01-22');
+ await assertFails(getDocs(query(collection(publicDb,'channels',hash,'lessons'),where('date','<=',today),orderBy('date','desc'),limit(statsDays))));
  await saveCourseLists(ownerDb,'owner',[{id,title:s.title}],[]);
 });

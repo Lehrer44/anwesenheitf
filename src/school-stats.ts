@@ -6,7 +6,9 @@ type LessonLike=Pick<Lesson,'date'|'cancelled'|'roster'|'marks'|'reportedAt'>;
 const pupilRows=(l:LessonLike)=>l.roster.filter(p=>!p.teacherId);
 // Older lessons carry per-class teacher rows ("teacher-<class>-<id>"); a teacher still counts once.
 const teacherKey=(row:string)=>row.slice(-36);
-export function schoolStats(lessons:Record<string,LessonLike[]>,staffDays:StaffDay[],today:string,limit=5){
+// Number of lesson days in the statistics; the overview reads exactly this many lessons per class.
+export const statsDays=10;
+export function schoolStats(lessons:Record<string,LessonLike[]>,staffDays:StaffDay[],today:string,limit=statsDays){
  const past=Object.fromEntries(Object.entries(lessons).map(([id,list])=>[id,list.filter(l=>l.date<=today)]));
  const staff=new Map(staffDays.filter(d=>d.date<=today).map(d=>[d.date,d]));
  const dates=[...new Set([...Object.values(past).flat().map(l=>l.date),...staff.keys()])].sort().reverse();
