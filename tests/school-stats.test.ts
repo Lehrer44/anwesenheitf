@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {schoolStats} from '../src/school-stats.ts';
+import {schoolStats,statsDays} from '../src/school-stats.ts';
 const pupil=(id:string)=>({id,name:id,group:'g'});
 const lesson=(date:string,ids:string[],present:string[],reported=true,cancelled='')=>({date,cancelled,roster:ids.map(pupil),marks:Object.fromEntries(ids.map(id=>[id,present.includes(id)?'anwesend' as const:'abwesend' as const])),reportedAt:reported?{} as any:null});
 const day=(date:string,marks:Record<string,'anwesend'|'abwesend'>,cancelled='')=>({ownerUid:'o',courseId:'c',date,cancelled,teacherIds:Object.keys(marks),marks});
@@ -22,5 +22,6 @@ assert.equal(s.days[2].cancelled,true);assert.equal(s.days[2].pupils,0);
 const next=schoolStats({...lessons,a:[lesson('2026-11-28',['a1'],[],false),...lessons.a]},staff,'2026-11-28');
 assert.equal(next.current,'2026-11-28');assert.equal(next.classes.a.reported,false);assert.equal(next.classes.c.reported,true);
 assert.equal(schoolStats({a:[]},[],'2026-11-27').current,'');
-assert.equal(schoolStats(Object.fromEntries(Array.from({length:3},(_,i)=>[String(i),Array.from({length:8},(_,k)=>lesson(`2026-10-${String(k+1).padStart(2,'0')}`,['p'],['p']))])),[],'2026-11-27').days.length,5);
-console.log('School overview checks passed: current lesson, class check marks, new lesson day, last five days, cancellations and teachers counted once.');
+assert.equal(schoolStats(Object.fromEntries(Array.from({length:3},(_,i)=>[String(i),Array.from({length:14},(_,k)=>lesson(`2026-10-${String(k+1).padStart(2,'0')}`,['p'],['p']))])),[],'2026-11-27').days.length,10);
+assert.equal(statsDays,10);
+console.log('School overview checks passed: current lesson, class check marks, new lesson day, last ten days, cancellations and teachers counted once.');

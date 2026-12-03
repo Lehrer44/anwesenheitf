@@ -44,7 +44,7 @@ Unter **Links** steht oben der **Schul-Link**. Er öffnet die Klassenauswahl mit
 
 Nach **Anwesenheit senden** kehrt man über den Schul-Link automatisch zur Klassenauswahl zurück und sieht eine Bestätigung. Klassen, die für den aktuellen Termin (den letzten Termin bis heute) gesendet haben, tragen ein Häkchen mit „anwesend/gesamt“; noch offene Klassen sind als „offen“ markiert. Am Tag des nächsten Termins beginnen alle Klassen wieder ohne Häkchen, weil sich der aktuelle Termin ändert – es muss nichts zurückgesetzt werden.
 
-Neben der Klassenliste (auf dem Handy darunter) zeigt **Statistik** für alle Lehrer die letzten fünf Termine bis heute, den aktuellsten oben: Datum, anwesende Lehrer und anwesende Schüler aller Klassen. Ausgefallene Termine stehen als „Ausfall“ da. Gelesen werden je Klasse nur die letzten fünf Termine, damit das Spark-Kontingent geschont wird.
+Neben der Klassenliste (auf dem Handy darunter) zeigt **Statistik** für alle Lehrer die letzten zehn Termine bis heute, den aktuellsten oben: Datum, anwesende Lehrer und anwesende Schüler aller Klassen. Ausgefallene Termine stehen als „Ausfall“ da. Gelesen werden je Klasse nur die letzten zehn Termine, damit das Spark-Kontingent geschont wird.
 
 In der Klassenansicht zählt **anwesend** oben und in der festen Leiste unten live mit (z. B. 23/37), während die Liste geprüft wird.
 

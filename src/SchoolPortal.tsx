@@ -3,7 +3,7 @@ import {BarChart3,BookOpen,Check,ChevronRight,Users,X} from 'lucide-react';
 import {ready,watchPortal,watchSchoolOverview,type Access} from './api';
 import type {Lesson,Portal,StaffDay} from './firebase-data';
 import {courseToday} from './model';
-import {schoolStats} from './school-stats';
+import {schoolStats,statsDays} from './school-stats';
 
 // Class link of the chosen class; the school token stays in the URL for "Andere Klasse".
 export const classHash=(course:string,token:string,school:string)=>'#course='+encodeURIComponent(course)+'&group='+encodeURIComponent(token)+'&school='+encodeURIComponent(school);
@@ -52,7 +52,7 @@ export default function SchoolPortal(){
      </button>;})}</div>}
     </section>
     <section className="panel school-stats" aria-labelledby="school-stats-title">
-     <div className="panelhead"><h2 id="school-stats-title"><BarChart3 size={18}/>Statistik</h2><small>Letzte 5 Termine</small></div>
+     <div className="panelhead"><h2 id="school-stats-title"><BarChart3 size={18}/>Statistik</h2><small>Letzte {statsDays} Termine</small></div>
      {overviewErr?<p className="classbook-empty">{overviewErr}</p>:!stats?<p className="classbook-empty">Wird geladen …</p>:!stats.days.length?<p className="classbook-empty">Noch keine Termine.</p>:
      <table className="stats-table"><thead><tr><th scope="col">Datum</th><th scope="col">Lehrer</th><th scope="col">Schüler</th></tr></thead>
       <tbody>{stats.days.map(d=><tr key={d.date} className={d.date===stats.current?'current':undefined}><th scope="row">{dayLabel(d.date)}</th>{d.cancelled?<td colSpan={2} className="stats-cancelled">Ausfall</td>:<><td>{d.teachers}</td><td>{d.pupils}<small>/{d.pupilTotal}</small></td></>}</tr>)}</tbody>
