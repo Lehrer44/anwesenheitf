@@ -187,7 +187,7 @@ Die Klassenansicht enthält weder Seitenleiste noch globale Kopfzeile oder die �
 
 ## Terminwahl in der Klassenansicht
 
-Die Auswahl zeigt höchstens die letzten zwei bereits begonnenen Termine (einschließlich heute) und den nächsten zukünftigen Termin. Standardmäßig bleibt der zuletzt begonnene Termin gewählt, auch am Folgetag. Erst mit Beginn des Termintags in **Europe/Berlin** wird dieser Termin zur automatischen Vorauswahl. Ohne vergangenen/heutigen Termin bleibt die Auswahl zunächst leer; ein zukünftiger Termin kann ausdrücklich gewählt werden. Die Verwaltung behält ihre bisherige Terminwahl.
+Die Auswahl zeigt den aktuellen Termin (den zuletzt begonnenen, einschließlich heute), die drei Termine davor und die drei kommenden Termine. Standardmäßig bleibt der zuletzt begonnene Termin gewählt, auch am Folgetag. Erst mit Beginn des Termintags in **Europe/Berlin** wird dieser Termin zur automatischen Vorauswahl. Ohne vergangenen/heutigen Termin bleibt die Auswahl zunächst leer; ein zukünftiger Termin kann ausdrücklich gewählt werden. Die Verwaltung behält ihre bisherige Terminwahl.
 
 Eine bewusst gewählte Auswahl und ungesendete Angaben werden bei Aktualisierungen nicht überschrieben, solange der Termin im verfügbaren Zeitfenster bleibt. Wird ein Termin gelöscht oder fällt er aus diesem Fenster, wird ein alter Entwurf verworfen und ein Hinweis angezeigt. Das Kalenderdatum wird bei Fokuswechsel und regelmäßig aktualisiert, damit auch eine geöffnete Ansicht einen Tageswechsel berücksichtigt.
 
