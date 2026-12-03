@@ -59,24 +59,32 @@ console.log('Class draft checks passed: absent defaults, existing statuses prese
 // Class reporting uses the most recent date, never tomorrow's default, in Berlin time.
 const calendar=initial();calendar.sessions=['2026-11-08','2026-10-11','2026-11-01','2026-10-25','2026-10-18'].map(date=>({date,cancelled:'',roster:[],marks:{},reports:{}}));
 const calendarBefore=structuredClone(calendar);
-assert.deepEqual(classSessionChoices(calendar,'2026-10-24').map(d=>d.date),['2026-10-11','2026-10-18','2026-10-25']);
+assert.deepEqual(classSessionChoices(calendar,'2026-10-24').map(d=>d.date),['2026-10-11','2026-10-18','2026-10-25','2026-11-01','2026-11-08']);
 assert.equal(classSessionDate(calendar,'','2026-10-24'),'2026-10-18');
-assert.deepEqual(classSessionChoices(calendar,'2026-10-25').map(d=>d.date),['2026-10-18','2026-10-25','2026-11-01']);
+assert.deepEqual(classSessionChoices(calendar,'2026-10-25').map(d=>d.date),['2026-10-11','2026-10-18','2026-10-25','2026-11-01','2026-11-08']);
 assert.equal(classSessionDate(calendar,'','2026-10-25'),'2026-10-25');
 assert.equal(classSessionDate(calendar,'','2026-10-26'),'2026-10-25');
 assert.equal(classSessionDate(calendar,'2026-10-18','2026-10-25',true),'2026-10-18');
 assert.equal(classSessionDate(calendar,'2026-11-01','2026-10-25',true),'2026-11-01');
-assert.equal(classSessionDate(calendar,'2026-10-11','2026-10-25',true),'2026-10-25');
+assert.equal(classSessionDate(calendar,'2026-10-11','2026-10-25',true),'2026-10-11');
 assert.equal(classSessionDate(calendar,'2026-10-18','2026-10-25',false),'2026-10-25');
 assert.deepEqual(calendar,calendarBefore);
 assert.equal(courseToday(new Date('2026-10-24T21:59:59Z')),'2026-10-24');assert.equal(courseToday(new Date('2026-10-24T22:00:00Z')),'2026-10-25');
 assert.equal(courseToday(new Date('2026-10-25T22:59:59Z')),'2026-10-25');assert.equal(courseToday(new Date('2026-10-25T23:00:00Z')),'2026-10-26');
 assert.equal(classSessionDate(calendar,'',courseToday(new Date('2026-10-24T21:59:59Z'))),'2026-10-18');
 assert.equal(classSessionDate(calendar,'',courseToday(new Date('2026-10-24T22:00:00Z'))),'2026-10-25');
-assert.equal(classSessionDate(calendar,'','2026-10-01'),'');assert.deepEqual(classSessionChoices(calendar,'2026-10-01').map(d=>d.date),['2026-10-11']);
+assert.equal(classSessionDate(calendar,'','2026-10-01'),'');assert.deepEqual(classSessionChoices(calendar,'2026-10-01').map(d=>d.date),['2026-10-11','2026-10-18','2026-10-25']);
 assert.deepEqual(classSessionChoices(initial(),'2026-10-25'),[]);assert.equal(classSessionDate(initial()),'');
-assert.deepEqual(classSessionChoices(calendar,'2026-12-01').map(d=>d.date),['2026-11-01','2026-11-08']);
+assert.deepEqual(classSessionChoices(calendar,'2026-12-01').map(d=>d.date),['2026-10-18','2026-10-25','2026-11-01','2026-11-08']);
 const withoutSelected=structuredClone(calendar);withoutSelected.sessions=withoutSelected.sessions.filter(d=>d.date!=='2026-10-25');
 assert.equal(classSessionDate(withoutSelected,'2026-10-25','2026-10-26',true),'2026-10-18');
 assert.equal(nextSession(calendar,'2026-10-26'),'2026-11-01');
-console.log('Class calendar checks passed: two recent dates plus one upcoming, latest started date by default, explicit selection, empty/future-only calendars, Berlin midnight/DST, deleted dates and unchanged admin selection.');
+// A longer calendar: the current lesson plus three before and three after; older or later dates are not offered.
+const weekly=initial();weekly.sessions=Array.from({length:12},(_,i)=>{const d=new Date(Date.UTC(2026,8,6+i*7));return {date:d.toISOString().slice(0,10),cancelled:'',roster:[],marks:{},reports:{}};});
+const window=classSessionChoices(weekly,'2026-10-20').map(d=>d.date);
+assert.deepEqual(window,['2026-09-27','2026-10-04','2026-10-11','2026-10-18','2026-10-25','2026-11-01','2026-11-08']);
+assert.equal(classSessionDate(weekly,'','2026-10-20'),'2026-10-18');
+assert.equal(classSessionDate(weekly,'2026-09-27','2026-10-20',true),'2026-09-27');
+assert.equal(classSessionDate(weekly,'2026-09-20','2026-10-20',true),'2026-10-18');
+assert.equal(classSessionDate(weekly,'2026-11-15','2026-10-20',true),'2026-10-18');
+console.log('Class calendar checks passed: current lesson plus three before and three after, latest started date by default, explicit selection, empty/future-only calendars, Berlin midnight/DST, deleted dates and unchanged admin selection.');

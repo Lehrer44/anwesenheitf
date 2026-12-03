@@ -49,7 +49,8 @@ function carryTeacherMarks(d:Session,teachers:Student[]){
 }
 // Teacher attendance is no longer part of a class report, so class reports stay untouched.
 export function syncReportingTeachers(s:State,today=courseToday()){
- const recent=new Set(classSessionChoices(s,today).map(d=>d.date)),teachers=teacherRoster(s);
+ // Fixed window (last two started lessons), independent of how many dates classes may choose.
+ const recent=new Set(sessionWindow(s,today,1,0).map(d=>d.date)),teachers=teacherRoster(s);
  for(const d of s.sessions.filter(d=>d.date>=today||recent.has(d.date))){
   const roster=checkedRoster([...teachers.map(p=>({...p})),...d.roster.filter(p=>!isTeacher(p))]);
   carryTeacherMarks(d,teachers);
@@ -68,9 +69,15 @@ export function needsTeacherSync(s:State){
 }
 export const courseToday=(now=new Date())=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(now);
 export function nextSession(s:State,today=courseToday()){const dates=s.sessions.map(d=>d.date).sort();return dates.find(d=>d>=today)||dates.at(-1)||'';}
-export function classSessionChoices(s:Pick<State,'sessions'>,today=courseToday()){
+// The current lesson (latest started one) with `before` earlier and `after` upcoming lessons.
+function sessionWindow(s:Pick<State,'sessions'>,today:string,before:number,after:number){
  const sorted=[...s.sessions].sort((a,b)=>a.date.localeCompare(b.date));
- return [...sorted.filter(d=>d.date<=today).slice(-2),...sorted.filter(d=>d.date>today).slice(0,1)];
+ return [...sorted.filter(d=>d.date<=today).slice(-(before+1)),...sorted.filter(d=>d.date>today).slice(0,after)];
+}
+// Class links may choose the current lesson plus the three before and the three after it.
+export const classChoicesBefore=3,classChoicesAfter=3;
+export function classSessionChoices(s:Pick<State,'sessions'>,today=courseToday()){
+ return sessionWindow(s,today,classChoicesBefore,classChoicesAfter);
 }
 export function classSessionDate(s:Pick<State,'sessions'>,current='',today=courseToday(),keepCurrent=false){
  const choices=classSessionChoices(s,today);
