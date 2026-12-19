@@ -21,9 +21,10 @@ export function initial(groupCount=0):State{return {title:'Mein Wochenkurs',stud
 const nameKey=(name:string)=>name.trim().normalize('NFKC').toLocaleLowerCase('de');
 // Retire student roles without converting pupils into teachers or changing history.
 // Also creates the central teacher list (from existing L1/L2) and the school link once.
+// Classes and teachers are managed together, so former L1/L2 assignments are dropped.
 export function normalizeLeaders(s:State){
- for(const g of s.groups){g.leader='';delete g.leaderId;delete g.helperId;delete g.leaderNeedsSelection;}
  if(!s.teachers)s.teachers=assignedTeachers(s);
+ for(const g of s.groups){g.leader='';delete g.leaderId;delete g.helperId;delete g.leaderNeedsSelection;delete g.lehrer;}
  if(!s.school)s.school=newSchool();
 }
 const assignedTeachers=(s:State)=>[...new Map(s.groups.flatMap(g=>[g.lehrer?.l1,g.lehrer?.l2]).filter((t):t is Teacher=>!!t).map(t=>[t.id,{id:t.id,name:t.name}])).values()];
@@ -127,9 +128,6 @@ export function mutate(s:State,b:any,group?:Group):void {
    else next.push({id:crypto.randomUUID(),name});
   }
   s.teachers=next;
-  // Renames and removals also apply to the L1/L2 assignments.
-  const byId=new Map(next.map(t=>[t.id,t]));
-  for(const g of s.groups)if(g.lehrer)g.lehrer={l1:g.lehrer.l1&&byId.get(g.lehrer.l1.id)||null,l2:g.lehrer.l2&&byId.get(g.lehrer.l2.id)||null};
   break;}
  case 'rotateSchool':s.school=newSchool();break;
  case 'editClassStudents':{
@@ -194,16 +192,7 @@ export function mutate(s:State,b:any,group?:Group):void {
   const name=String(b.name||'').trim().slice(0,100);if(!name)throw Error('Bitte einen Klassennamen eingeben.');
   let g=s.groups.find(x=>x.id===b.id);const isNew=!g;
   if(!g){if(s.groups.length>=30)throw Error('Maximal 30 Klassen.');g={id:crypto.randomUUID(),name,leader:'',token:crypto.randomUUID()+crypto.randomUUID()};}
-  const names=[b.l1===undefined?g.lehrer?.l1?.name||'':b.l1,b.l2===undefined?g.lehrer?.l2?.name||'':b.l2];
-  if(names.some(n=>typeof n!=='string'||n.trim().length>150))throw Error('Bitte Lehrernamen mit höchstens 150 Zeichen eingeben.');
-  const [l1,l2]=names.map(n=>n.trim());
-  if(l1&&l2&&nameKey(l1)===nameKey(l2))throw Error('L1 und L2 müssen unterschiedliche Lehrer sein.');
-  // L1/L2 come from the central list; a new name is added to it.
-  if(!s.teachers)s.teachers=assignedTeachers(s);
-  const teachers=s.teachers;
-  const teacher=(name:string):Teacher|null=>{if(!name)return null;let t=teachers.find(t=>nameKey(t.name)===nameKey(name));if(!t){t={id:crypto.randomUUID(),name};teachers.push(t);}return {...t};};
-  g.lehrer={l1:teacher(l1),l2:teacher(l2)};
-  g.leader='';delete g.leaderId;delete g.helperId;delete g.leaderNeedsSelection;
+  g.leader='';delete g.leaderId;delete g.helperId;delete g.leaderNeedsSelection;delete g.lehrer;
   g.name=name;if(isNew)s.groups.push(g);break;}
  case 'rotate':{const g=s.groups.find(x=>x.id===b.id);if(g)g.token=crypto.randomUUID()+crypto.randomUUID();break;}
  case 'sessions':{
@@ -230,5 +219,5 @@ export function mutate(s:State,b:any,group?:Group):void {
  default:throw Error('Unbekannte Aktion.');
  }
 }
-export function groupView(s:State,g:Group):State{return {title:s.title,groups:[{id:g.id,name:displayClassName(g.name),leader:g.lehrer?.l1?.name||''}],students:s.students.filter(x=>x.group===g.id&&!x.archived),sessions:s.sessions.filter(d=>d.roster.some(p=>p.group===g.id)).map(d=>{const roster=orderedRoster(s,d.roster.filter(p=>p.group===g.id));return {...d,roster,marks:Object.fromEntries(roster.filter(p=>d.marks[p.id]).map(p=>[p.id,d.marks[p.id]])),reports:d.reports[g.id]?{[g.id]:d.reports[g.id]}:{}};})};}
+export function groupView(s:State,g:Group):State{return {title:s.title,groups:[{id:g.id,name:displayClassName(g.name),leader:''}],students:s.students.filter(x=>x.group===g.id&&!x.archived),sessions:s.sessions.filter(d=>d.roster.some(p=>p.group===g.id)).map(d=>{const roster=orderedRoster(s,d.roster.filter(p=>p.group===g.id));return {...d,roster,marks:Object.fromEntries(roster.filter(p=>d.marks[p.id]).map(p=>[p.id,d.marks[p.id]])),reports:d.reports[g.id]?{[g.id]:d.reports[g.id]}:{}};})};}
 

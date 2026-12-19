@@ -74,13 +74,13 @@ console.log('Class deletion checks passed: pupils and historical attendance pres
 
 
 const teachers=initial(1);mutate(teachers,{action:'addStudents',names:'Pupil',group:teachers.groups[0].id});
-mutate(teachers,{action:'group',id:teachers.groups[0].id,name:'Roles',l1:'Lehrerin A',l2:'Lehrer B'});
+mutate(teachers,{action:'group',id:teachers.groups[0].id,name:'Roles'});mutate(teachers,{action:'editTeachers',original:[],teachers:[{name:'Lehrerin A'},{name:'Lehrer B'}]});
 const teacherDocs=await documentsFor(teachers,'role-course','owner',0),teacherHash=await tokenHash(teachers.groups[0].token!);
-assert.deepEqual(teacherDocs.get('courses/role-course/private/config').groups[0].lehrer,teachers.groups[0].lehrer);
+assert.equal(teacherDocs.get('courses/role-course/private/config').groups[0].lehrer,undefined);
 assert.equal(teacherDocs.get('courses/role-course/private/config').students.length,1);
 const channel=teacherDocs.get('channels/'+teacherHash);
 assert.deepEqual(Object.keys(channel.group).sort(),['id','leader','name']);
-assert.equal(channel.group.leader,'Lehrerin A');assert.equal(channel.students.length,1);
+assert.equal(channel.group.leader,'');assert.equal(channel.students.length,1);
 const reloaded=JSON.parse(JSON.stringify(teacherDocs.get('courses/role-course/private/config')));
-assert.equal(reloaded.groups[0].lehrer.l2.name,'Lehrer B');
+assert.deepEqual(reloaded.teachers.map((t:any)=>t.name),['Lehrerin A','Lehrer B']);
 console.log('Teacher document checks passed: separate private teacher records, reload and compatible public channel schema.');
