@@ -35,7 +35,6 @@ import {isDate,monthDays,shiftMonth} from '../src/calendar.ts';
  mutate(state,{action:'addStudents',names:'Leitung\nHelfer\nAnna\nBen',group:a.id});
  mutate(state,{action:'addStudents',names:'Andere Klasse',group:b.id});
  const [leader,helper,anna,ben]=state.students;
- mutate(state,{action:'group',id:a.id,name:a.name,l1:'Frau Lehrerin',l2:'Herr Lehrer'});
  mutate(state,{action:'session',date:'2026-01-01'});state.sessions[0].marks[ben.id]='anwesend';
  const original=structuredClone(state.students.filter(p=>p.group===a.id));
  const draft=[{...anna,name:'Anna Neu',group:b.id},{...helper,name:'Helfer Neu'},{...leader,name:'Leitung Neu'}];
@@ -47,7 +46,7 @@ import {isDate,monthDays,shiftMonth} from '../src/calendar.ts';
  }
  mutate(state,body);
  assert.deepEqual(state.students.map(p=>p.id),[anna.id,helper.id,leader.id,unchanged.students[4].id]);
- assert.equal(state.students[0].group,b.id);assert.equal(state.groups[0].lehrer?.l1?.name,'Frau Lehrerin');assert.equal(state.groups[0].lehrer?.l2?.name,'Herr Lehrer');
+ assert.equal(state.students[0].group,b.id);
  assert.equal(state.sessions[0].roster.find(p=>p.id===anna.id)?.name,'Anna');
  assert.ok(!state.sessions[0].roster.some(p=>p.id===ben.id));assert.equal(state.sessions[0].marks[ben.id],undefined);
  const after=structuredClone(state);assert.throws(()=>mutate(state,body),/zwischenzeitlich/);assert.deepEqual(state,after);
@@ -71,27 +70,26 @@ normalizeLeaders(s);
 assert.equal(registeredTeachers(s).length,0);assert.equal(g.leader,'');assert.equal(g.leaderId,undefined);assert.equal(g.helperId,undefined);
 assert.deepEqual(s.students,pupils);assert.deepEqual(s.sessions,history);
 const normalized=structuredClone(s);normalizeLeaders(s);assert.deepEqual(s,normalized);
-mutate(s,{action:'group',id:g.id,name:'Klasse Neu',l1:'  Frau Lehrerin  ',l2:'Herr Lehrer'});
-assert.equal(g.name,'Klasse Neu');assert.equal(g.lehrer?.l1?.name,'Frau Lehrerin');assert.equal(g.lehrer?.l2?.name,'Herr Lehrer');assert.notEqual(g.lehrer?.l1?.id,anna.id);
+// Classes no longer have L1/L2: editing a class drops a former assignment and leaves the teacher list alone.
+mutate(s,{action:'editTeachers',original:[],teachers:[{name:'Frau Lehrerin'},{name:'Herr Lehrer'}]});
+const [lehrerin]=registeredTeachers(s);g.lehrer={l1:lehrerin,l2:null};
+mutate(s,{action:'group',id:g.id,name:'  Klasse Neu  ',l1:'Ignoriert'});
+assert.equal(g.name,'Klasse Neu');assert.equal(g.lehrer,undefined);assert.deepEqual(registeredTeachers(s).map(t=>t.name),['Frau Lehrerin','Herr Lehrer']);
 assert.equal(g.token,token);assert.deepEqual(s.students,pupils);assert.deepEqual(s.sessions,history);
-const teacherId=g.lehrer!.l1!.id;
-mutate(s,{action:'group',id:g.id,name:g.name,l1:'Frau Lehrerin',l2:'Herr Lehrer'});assert.equal(g.lehrer!.l1!.id,teacherId);
-mutate(s,{action:'group',id:other.id,name:other.name,l1:'frau lehrerin'});assert.equal(other.lehrer!.l1!.id,teacherId);assert.equal(registeredTeachers(s).length,2);
+other.lehrer={l1:lehrerin,l2:null};normalizeLeaders(s);assert.equal(other.lehrer,undefined);assert.equal(registeredTeachers(s).length,2);
 const beforeInvalid=structuredClone(s);
-for(const fields of [{l1:'x'.repeat(151)},{l2:42},{l1:'Anna',l2:' anna '},{l1:null}]){assert.throws(()=>mutate(s,{action:'group',id:g.id,name:g.name,...fields}));assert.deepEqual(s,beforeInvalid);}
-assert.throws(()=>mutate(s,{action:'group',id:g.id,name:g.name,l1:'Forbidden'},g));
-assert.throws(()=>mutate(s,{action:'groupCount',count:1}));
-mutate(s,{action:'renameStudent',id:anna.id,name:'Anna Neu'});assert.equal(g.lehrer!.l1!.name,'Frau Lehrerin');assert.deepEqual(s.sessions,history);
-mutate(s,{action:'assign',id:anna.id,group:other.id});mutate(s,{action:'archive',id:anna.id});assert.equal(anna.archived,true);
+for(const name of ['',' ',null]){assert.throws(()=>mutate(s,{action:'group',id:g.id,name}));assert.deepEqual(s,beforeInvalid);}
+assert.throws(()=>mutate(s,{action:'group',id:g.id,name:'Forbidden'},g));
+mutate(s,{action:'renameStudent',id:anna.id,name:'Anna Neu'});assert.deepEqual(s.sessions,history);
+mutate(s,{action:'assign',id:anna.id,group:other.id});assert.throws(()=>mutate(s,{action:'groupCount',count:1}));mutate(s,{action:'archive',id:anna.id});assert.equal(anna.archived,true);
 mutate(s,{action:'distribute'});assert.equal(registeredTeachers(s).length,2);
-// The central teacher list keeps teachers without a class; they can still substitute.
-mutate(s,{action:'group',id:g.id,name:g.name,l1:'',l2:''});assert.equal(registeredTeachers(s).length,2);assert.equal(other.lehrer!.l1!.id,teacherId);
+// The central teacher list is independent of classes.
 mutate(s,{action:'deleteGroup',id:other.id});assert.equal(registeredTeachers(s).length,2);
 
 // Counts include only the selected roster's present students, never stale marks.
 const day=s.sessions[0];day.marks={[anna.id]:'anwesend',[ben.id]:'abwesend',[clara.id]:'entschuldigt',removed:'anwesend'};
 assert.deepEqual(attendanceCounts(s,day),{students:{present:1,total:3},teachers:{present:0,total:0}});
-mutate(s,{action:'group',id:g.id,name:g.name,l1:'Lehrer A',l2:'Lehrer B'});syncReportingTeachers(s);assert.deepEqual(attendanceCounts(s,day).teachers,{present:0,total:4});
+syncReportingTeachers(s);assert.deepEqual(attendanceCounts(s,day).teachers,{present:0,total:2});
 assert.equal(attendanceCounts(s).students.total,2);assert.equal(attendanceCounts(s).students.present,0);
 day.cancelled='Ausfall';assert.equal(attendanceCounts(s,day).students.present,0);day.cancelled='';
 const saved=structuredClone(day);assert.equal(attendanceDraft(day)[clara.id],'abwesend');assert.deepEqual(day,saved);
@@ -101,5 +99,5 @@ mutate(s,{action:'mark',date:day.date,id:anna.id,status:''});assert.equal(day.ma
 assert.throws(()=>mutate(s,{action:'deleteStudent',id:ben.id},g));
 const stale=attendanceDraft(day);mutate(s,{action:'deleteStudent',id:ben.id});assert.throws(()=>mutate(s,{action:'submit',date:day.date,marks:stale},g));
 mutate(s,{action:'submit',date:day.date,marks:attendanceDraft(day)},g);assert.equal(day.marks[ben.id],undefined);
-assert.equal(registeredTeachers(s).length,4);assert.equal(groupView(s,g).groups[0].leader,'Lehrer A');
+assert.equal(registeredTeachers(s).length,2);assert.equal(groupView(s,g).groups[0].leader,'');
 console.log('Teacher and attendance checks passed: independent records, legacy cleanup, stable/shared IDs, validation, history, counts, two-status submissions and stale drafts.');

@@ -324,33 +324,32 @@ test('deleting a lesson removes all copies and blocks stale class submissions',a
 });
 
 
-test('existing rules persist teachers separately from pupils and protect private assignments',async()=>{
+test('existing rules persist teachers separately from pupils and drop former class assignments',async()=>{
  const id='class-role-course',state=initial(2),past='2000-04-01',future='2099-04-01';
  mutate(state,{action:'addStudents',names:'Responsible\nHelper',group:state.groups[0].id});
  state.groups[0].leader='Responsible';state.groups[0].leaderId=state.students[0].id;state.groups[0].helperId=state.students[1].id;
+ mutate(state,{action:'editTeachers',original:[],teachers:[{name:'Lehrerin A'},{name:'Lehrer B'}]});
+ const [ta,tb]=state.teachers!;state.groups[1].lehrer={l1:ta,l2:tb};
  for(const date of [past,future])mutate(state,{action:'session',date});
  const batch=writeBatch(ownerDb);for(const [path,value] of await documentsFor(state,id,'owner',0))batch.set(doc(ownerDb,path),value);await batch.commit();
  const helper=state.students[1],target=state.groups[1],hash=await tokenHash(target.token!);
  const before=await ownerRead(ownerDb,id);
- await assertSucceeds(ownerAction(ownerDb,'owner',{action:'group',id:target.id,name:'Role class',l1:'Lehrerin A',l2:'Lehrer B'},id));
+ assert.deepEqual(before.state.groups.find(g=>g.id===target.id)!.lehrer,{l1:ta,l2:tb});
+ await assertSucceeds(ownerAction(ownerDb,'owner',{action:'group',id:target.id,name:'Role class',l1:'Ignoriert'},id));
  const after=await ownerRead(ownerDb,id),group=after.state.groups.find(g=>g.id===target.id)!;
- assert.equal(group.lehrer!.l1!.name,'Lehrerin A');assert.equal(group.lehrer!.l2!.name,'Lehrer B');
- assert.notEqual(group.lehrer!.l1!.id,state.students[0].id);
+ assert.equal(group.name,'Role class');assert.equal(group.lehrer,undefined);assert.deepEqual(after.state.teachers!.map(t=>t.name),['Lehrerin A','Lehrer B']);
  assert.deepEqual(after.state.students,before.state.students);
- for(const d of after.state.sessions)assert.deepEqual(d.roster.filter(p=>!p.teacherId),before.state.sessions.find(x=>x.date===d.date)!.roster);
+ for(const d of after.state.sessions)assert.deepEqual(d.roster.filter(p=>!p.teacherId),before.state.sessions.find(x=>x.date===d.date)!.roster.filter(p=>!p.teacherId));
  assert.ok(after.state.sessions.every(d=>d.roster.filter(p=>p.teacherId).length===2));
  assert.equal(after.state.groups[0].leaderId,undefined);assert.equal(after.state.groups[0].helperId,undefined);
- assert.equal((await getDoc(doc(groupDb,'channels',hash))).data()!.group.leader,'Lehrerin A');
+ assert.equal((await getDoc(doc(groupDb,'channels',hash))).data()!.group.leader,'');
+ assert.deepEqual((await getDoc(doc(groupDb,'staff',await tokenHash(after.state.school!.staff)))).data()!.lehrer,{[state.groups[0].id]:['',''],[target.id]:['','']});
  await assertFails(getDoc(doc(groupDb,'courses',id,'private','config')));
  await assertFails(updateDoc(doc(groupDb,'channels',hash),{'group.lehrer':{l1:{id:'hijack',name:'Hijack'},l2:null}}));
- await assertFails(ownerAction(otherDb,'other-owner',{action:'group',id:target.id,name:'Hijack',l1:'Hijack'},id));
- await assert.rejects(ownerAction(ownerDb,'owner',{action:'group',id:target.id,name:'Invalid',l1:'Same',l2:'same'},id),/unterschiedliche Lehrer/);
+ await assertFails(ownerAction(otherDb,'other-owner',{action:'group',id:target.id,name:'Hijack'},id));
  await ownerAction(ownerDb,'owner',{action:'renameStudent',id:helper.id,name:'Renamed pupil'},id);
  await ownerAction(ownerDb,'owner',{action:'deleteStudent',id:helper.id},id);
- const reloaded=(await ownerRead(ownerDb,id)).state.groups.find(g=>g.id===target.id)!;
- assert.deepEqual(reloaded.lehrer,group.lehrer);
- await ownerAction(ownerDb,'owner',{action:'group',id:target.id,name:'Renamed class',l1:'',l2:''},id);
- assert.deepEqual((await ownerRead(ownerDb,id)).state.groups.find(g=>g.id===target.id)!.lehrer,{l1:null,l2:null});
+ assert.equal((await ownerRead(ownerDb,id)).state.groups.find(g=>g.id===target.id)!.lehrer,undefined);
 });
 
 test('confirmed edits immediately return the saved state and live listeners publish complete versions',async()=>{
@@ -406,8 +405,7 @@ test('central teacher list: shared marks for all class links, school link and mi
  const id='teacher-staff-course',date='2099-03-01',legacy=initial(2),[a,b]=legacy.groups;delete legacy.teachers;delete legacy.school;
  mutate(legacy,{action:'addStudents',names:'Pupil A',group:a.id});mutate(legacy,{action:'addStudents',names:'Pupil B',group:b.id});
  mutate(legacy,{action:'session',date});
- mutate(legacy,{action:'group',id:a.id,name:a.name,l1:'Teacher A',l2:'Teacher B'});mutate(legacy,{action:'group',id:b.id,name:b.name,l1:'Teacher A'});
- delete legacy.teachers;
+ const [ta,tb]=[{id:'ta',name:'Teacher A'},{id:'tb',name:'Teacher B'}];a.lehrer={l1:ta,l2:tb};b.lehrer={l1:{...ta},l2:null};
  // A course from the previous version has no central list yet; opening it as owner migrates it.
  const batch=writeBatch(ownerDb);for(const [path,value] of await documentsFor(legacy,id,'owner',0))batch.set(doc(ownerDb,path),value);await batch.commit();
  assert.equal(needsTeacherSync((await ownerRead(ownerDb,id)).state),true);

@@ -331,7 +331,7 @@
 /* Separate teacher names remain readable alongside the class heading. */
 .overview-top{grid-template-columns:repeat(3,minmax(120px,.7fr)) minmax(260px,2fr)}
 .matrix.consolidated .group-divider .group-heading{flex-wrap:wrap}
-.class-teachers{overflow-wrap:anywhere;white-space:normal}
+
 @media(max-width:1100px){.overview-top{grid-template-columns:repeat(3,minmax(0,1fr))}.overview-top>.status-card{grid-column:1/-1}}
 @media(max-width:480px){.overview-top{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-top>.stat:nth-child(3){grid-column:1/-1}}
 
@@ -527,3 +527,18 @@
 @media(max-width:760px){.group-panel .classbook-actions .btn svg{width:18px;height:18px;flex-shrink:0}.group-panel .classbook-actions .btn{gap:4px!important;padding:4px!important}}
 @media(max-width:400px){.group-panel .classbook-actions .btn-label{font-size:12px}}
 @media(max-width:340px){.group-panel .classbook-actions .btn svg{display:none}}
+
+/* Links: compact lists of classes and teachers */
+.manage-lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;align-items:start}
+.manage-list{padding:0;overflow:hidden}
+.manage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--divider,#edf1ee)}
+.manage-head h2{display:flex;align-items:baseline;gap:8px}.manage-head h2 small{font-size:13px;font-weight:400;color:var(--secondary-text,#7a8983)}
+.manage-rows{list-style:none;margin:0;padding:0}
+.manage-row{display:flex;align-items:center;gap:12px;padding:6px 10px 6px 18px;min-height:56px;border-bottom:1px solid var(--divider,#edf1ee)}.manage-row:last-child{border-bottom:0}
+.manage-row .group-avatar{height:34px;width:34px;flex-shrink:0;font-size:13px;border-radius:9px}
+.manage-name{flex:1;min-width:0;overflow-wrap:anywhere;font-size:16px}
+.manage-actions{display:flex;flex-shrink:0;gap:2px}
+.icon-action{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:8px;background:transparent;color:#4f6a5f}
+.icon-action:hover:not(:disabled){background:#eef3ef}.icon-action.danger{color:#a32128}.icon-action.danger:hover:not(:disabled){background:#fce4e5}.icon-action:disabled{opacity:.45}
+.manage-list .editor-empty{text-align:left;padding:18px}
+@media(max-width:400px){.manage-head{padding:14px 12px}.manage-row{padding:4px 4px 4px 12px;gap:8px}.manage-row .group-avatar{display:none}.icon-action{width:40px}}

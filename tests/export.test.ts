@@ -4,7 +4,7 @@ import {initial,mutate,teacherRowId,syncReportingTeachers} from '../src/model.ts
 import {makeDocx,exportRowsFor,exportPages,exportRows} from '../src/export.ts';
 function entries(bytes:Uint8Array){const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),files:Record<string,string>={};let i=0;const decoder=new TextDecoder();while(view.getUint32(i,true)===0x04034b50){const size=view.getUint32(i+18,true),names=view.getUint16(i+26,true),extra=view.getUint16(i+28,true);const path=decoder.decode(bytes.subarray(i+30,i+30+names)),start=i+30+names+extra;files[path]=decoder.decode(bytes.subarray(start,start+size));i=start+size;}return files;}
 const s=initial(2);mutate(s,{action:'addStudents',names:'Anna\nBen',group:s.groups[0].id});mutate(s,{action:'addStudents',names:'Clara',group:s.groups[1].id});
-mutate(s,{action:'group',id:s.groups[0].id,name:'Klasse 1',l1:'Lehrer A',l2:'Lehrer B'});mutate(s,{action:'group',id:s.groups[1].id,name:'Klasse 2',l1:'Lehrer A'});
+mutate(s,{action:'group',id:s.groups[0].id,name:'Klasse 1'});mutate(s,{action:'group',id:s.groups[1].id,name:'Klasse 2'});mutate(s,{action:'editTeachers',original:[],teachers:[{name:'Lehrer A'},{name:'Lehrer B'}]});
 for(const date of ['2026-11-11','2026-11-13','2026-11-15','2026-12-01'])mutate(s,{action:'session',date});
 syncReportingTeachers(s,'2026-11-01');
 const [d1,d2,d3]=s.sessions,[a,b]=s.teachers!;

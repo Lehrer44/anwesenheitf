@@ -21,9 +21,7 @@ const uid=await owner(),today=courseToday(),s=initial(4);s.title='Wochenendschul
 s.groups.forEach((g,i)=>g.name='Klasse '+(i+1));
 const sizes=[37,24,18,0];
 for(const [i,g] of s.groups.entries())if(sizes[i])mutate(s,{action:'addStudents',names:Array.from({length:sizes[i]},(_,k)=>`${first[(k*7+i)%first.length]} ${last[(k*3+i)%last.length]}`).join('\n'),group:g.id});
-const teachers=[['محمد صوان','حسين ناصر'],['Sara Klein','Omar Haddad'],['أحمد علي',''],['Layla Hassan','']];
-for(const [i,g] of s.groups.entries())mutate(s,{action:'group',id:g.id,name:g.name,l1:teachers[i][0],l2:teachers[i][1]});
-mutate(s,{action:'editTeachers',original:structuredClone(s.teachers),teachers:[...s.teachers!,{name:'Fatima Yilmaz'},{name:'Yusuf Demir'}]});
+mutate(s,{action:'editTeachers',original:[],teachers:['محمد صوان','حسين ناصر','Sara Klein','Omar Haddad','أحمد علي','Layla Hassan','Fatima Yilmaz','Yusuf Demir'].map(name=>({name}))});
 // Tuesdays, Thursdays and Saturdays from six weeks ago until four weeks ahead.
 const dates:string[]=[];for(let d=new Date(today+'T12:00:00Z'),i=-42;i<=28;i++){const x=new Date(d);x.setUTCDate(x.getUTCDate()+i);if([2,4,6].includes(x.getUTCDay()))dates.push(x.toISOString().slice(0,10));}
 mutate(s,{action:'sessions',dates});syncReportingTeachers(s,dates[0]);
