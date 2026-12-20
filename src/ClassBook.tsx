@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
-import {BookOpenText,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,MessageSquareText,Pencil,Trash2,X} from 'lucide-react';
+import {BookOpenText,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,MessageSquareText,Pencil,Plus,Trash2,X} from 'lucide-react';
 import {monthDays,shiftMonth,displayDate} from './calendar';
 import {courseToday} from './model';
 import {defaultEntryDate,maxEntryText,sortedEntries,subjects,weekdayDate,type ClassBookEntry,type ClassBookInput,type SubjectKey} from './classbook';
@@ -67,12 +67,12 @@ export function ClassBookEditor({entries,lessons,initialDate,busy,error,onClose,
  </Dialog>;
 }
 
-export function ClassBookList({entries,className,loading,error,onClose,onEdit}:{entries:ClassBookEntry[],className:string,loading:boolean,error:string,onClose:()=>void,onEdit?:(date:string)=>void}){
+export function ClassBookList({entries,className,loading,error,onClose,onEdit,onAdd}:{entries:ClassBookEntry[],className:string,loading:boolean,error:string,onClose:()=>void,onEdit?:(date:string)=>void,onAdd?:()=>void}){
  const [open,setOpen]=useState<Set<string>>(new Set()),rows=sortedEntries(entries);
  const toggle=(date:string)=>setOpen(old=>{const next=new Set(old);if(next.has(date))next.delete(date);else next.add(date);return next;});
  return <Dialog className="classbook-list" labelledBy="classbook-list-title" onClose={onClose}>
   <button className="close" aria-label="Dialog schließen" onClick={onClose}><X/></button>
-  <h2 id="classbook-list-title">Klassenbuch</h2>
+  <div className="classbook-head"><h2 id="classbook-list-title">Klassenbuch</h2>{onAdd&&<button type="button" className="btn primary classbook-add" onClick={onAdd}><Plus size={16}/>Hinzufügen</button>}</div>
   <p className="classbook-subtitle" dir="auto">{className}{rows.length>0&&` · ${rows.length} ${rows.length===1?'Eintrag':'Einträge'}`}</p>
   {error&&<p className="form-error" role="alert">{error}</p>}
   {loading?<p className="classbook-empty">Klassenbuch wird geladen …</p>:!rows.length?<p className="classbook-empty">Noch keine Einträge.</p>:
