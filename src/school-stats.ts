@@ -1,13 +1,17 @@
 import type {Lesson,StaffDay} from './firebase-data.ts';
 // Shared school overview for every teacher: today's class check marks and the last lesson days.
 export type DayStats={date:string,cancelled:boolean,pupils:number,pupilTotal:number,teachers:number};
-export type ClassStatus={reported:boolean,present:number,total:number};
+export type ClassStatus={reported:boolean,present:number,total:number,cancelled?:boolean};
 type LessonLike=Pick<Lesson,'date'|'cancelled'|'roster'|'marks'|'reportedAt'>;
 const pupilRows=(l:LessonLike)=>l.roster.filter(p=>!p.teacherId);
 // Older lessons carry per-class teacher rows ("teacher-<class>-<id>"); a teacher still counts once.
 const teacherKey=(row:string)=>row.slice(-36);
 // Number of lesson days in the statistics; the overview reads exactly this many lessons per class.
 export const statsDays=10;
+// Check marks of every class on the chosen lesson day (null: the class has no lesson that day).
+export function dayStatus(lessons:Record<string,LessonLike|null>):Record<string,ClassStatus>{
+ return Object.fromEntries(Object.entries(lessons).map(([id,l])=>[id,{reported:!!l&&!l.cancelled&&!!l.reportedAt,present:l&&!l.cancelled?pupilRows(l).filter(p=>l.marks[p.id]==='anwesend').length:0,total:l?pupilRows(l).length:0,cancelled:!!l?.cancelled}]));
+}
 export function schoolStats(lessons:Record<string,LessonLike[]>,staffDays:StaffDay[],today:string,limit=statsDays){
  const past=Object.fromEntries(Object.entries(lessons).map(([id,list])=>[id,list.filter(l=>l.date<=today)]));
  const staff=new Map(staffDays.filter(d=>d.date<=today).map(d=>[d.date,d]));

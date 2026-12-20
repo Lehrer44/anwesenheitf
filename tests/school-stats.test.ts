@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {schoolStats,statsDays} from '../src/school-stats.ts';
+import {dayStatus,schoolStats,statsDays} from '../src/school-stats.ts';
 const pupil=(id:string)=>({id,name:id,group:'g'});
 const lesson=(date:string,ids:string[],present:string[],reported=true,cancelled='')=>({date,cancelled,roster:ids.map(pupil),marks:Object.fromEntries(ids.map(id=>[id,present.includes(id)?'anwesend' as const:'abwesend' as const])),reportedAt:reported?{} as any:null});
 const day=(date:string,marks:Record<string,'anwesend'|'abwesend'>,cancelled='')=>({ownerUid:'o',courseId:'c',date,cancelled,teacherIds:Object.keys(marks),marks});
@@ -24,4 +24,6 @@ assert.equal(next.current,'2026-11-28');assert.equal(next.classes.a.reported,fal
 assert.equal(schoolStats({a:[]},[],'2026-11-27').current,'');
 assert.equal(schoolStats(Object.fromEntries(Array.from({length:3},(_,i)=>[String(i),Array.from({length:14},(_,k)=>lesson(`2026-10-${String(k+1).padStart(2,'0')}`,['p'],['p']))])),[],'2026-11-27').days.length,10);
 assert.equal(statsDays,10);
-console.log('School overview checks passed: current lesson, class check marks, new lesson day, last ten days, cancellations and teachers counted once.');
+// A chosen (also older) lesson day: check marks per class, cancellations and classes without that lesson.
+assert.deepEqual(dayStatus({a:lessons.a[1],b:lessons.b[1],c:null,d:lessons.a[2]}),{a:{reported:true,present:1,total:3,cancelled:false},b:{reported:true,present:2,total:2,cancelled:false},c:{reported:false,present:0,total:0,cancelled:false},d:{reported:false,present:0,total:3,cancelled:true}});
+console.log('School overview checks passed: current lesson, class check marks, new lesson day, last ten days, cancellations, teachers counted once and a chosen day per class.');

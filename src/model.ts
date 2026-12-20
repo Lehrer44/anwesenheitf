@@ -71,16 +71,16 @@ export function needsTeacherSync(s:State){
 export const courseToday=(now=new Date())=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(now);
 export function nextSession(s:State,today=courseToday()){const dates=s.sessions.map(d=>d.date).sort();return dates.find(d=>d>=today)||dates.at(-1)||'';}
 // The current lesson (latest started one) with `before` earlier and `after` upcoming lessons.
-function sessionWindow(s:Pick<State,'sessions'>,today:string,before:number,after:number){
+function sessionWindow<T extends {date:string}>(s:{sessions:T[]},today:string,before:number,after:number):T[]{
  const sorted=[...s.sessions].sort((a,b)=>a.date.localeCompare(b.date));
  return [...sorted.filter(d=>d.date<=today).slice(-(before+1)),...sorted.filter(d=>d.date>today).slice(0,after)];
 }
 // Class links may choose the current lesson plus the three before and the three after it.
 export const classChoicesBefore=3,classChoicesAfter=3;
-export function classSessionChoices(s:Pick<State,'sessions'>,today=courseToday()){
+export function classSessionChoices<T extends {date:string}>(s:{sessions:T[]},today=courseToday()){
  return sessionWindow(s,today,classChoicesBefore,classChoicesAfter);
 }
-export function classSessionDate(s:Pick<State,'sessions'>,current='',today=courseToday(),keepCurrent=false){
+export function classSessionDate(s:{sessions:{date:string}[]},current='',today=courseToday(),keepCurrent=false){
  const choices=classSessionChoices(s,today);
  if(keepCurrent&&choices.some(d=>d.date===current))return current;
  return choices.filter(d=>d.date<=today).at(-1)?.date||'';

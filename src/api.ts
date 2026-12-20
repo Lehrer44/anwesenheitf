@@ -147,15 +147,25 @@ export async function watchPortal(access:Access,onChange:(portal:Portal)=>void,o
 
 // School overview on the class selection page: the latest lessons of every class and the teacher list.
 // Only the latest lessons shown in the statistics are read per class, which keeps daily reads small on the free plan.
-export async function watchSchoolOverview(classes:{id:string,token:string}[],onChange:(value:{lessons:Record<string,Lesson[]>,staff:StaffDay[]})=>void,onError:(error:Error)=>void):Promise<Unsubscribe>{
+// The teacher list with all lesson days also supplies the dates to choose from and the teacher attendance.
+export async function watchSchoolOverview(classes:{id:string,token:string}[],onChange:(value:{lessons:Record<string,Lesson[]>,staff:StaffView|null})=>void,onError:(error:Error)=>void):Promise<Unsubscribe>{
  await groupUser();const {db}=services(),today=courseToday(),stops:Unsubscribe[]=[],lessons:Record<string,Lesson[]>={};
- let staff:StaffDay[]|null=null,stopped=false;
- const emit=()=>{if(!stopped&&staff&&Object.keys(lessons).length===classes.length)onChange({lessons:{...lessons},staff});};
+ let list:Staff|null=null,days:StaffDay[]|null=null,staffHash='',stopped=false;
+ const emit=()=>{if(stopped||Object.keys(lessons).length!==classes.length||(staffHash&&(!list||!days)))return;onChange({lessons:{...lessons},staff:staffHash&&list&&days?{hash:staffHash,teachers:list.teachers,lehrer:list.lehrer,days}:null});};
  const recent=(path:string[])=>query(collection(db,path[0],...path.slice(1)),where('date','<=',today),orderBy('date','desc'),limit(statsDays));
  const hashes=await Promise.all(classes.map(c=>tokenHash(c.token)));
  for(const [i,c] of classes.entries())stops.push(onSnapshot(recent(['channels',hashes[i],'lessons']),snap=>{lessons[c.id]=snap.docs.map(d=>d.data() as Lesson);emit();},e=>onError(e)));
- const channel=hashes.length?await getDoc(doc(db,'channels',hashes[0])):null,staffHash=channel?.exists()?(channel.data() as Channel).staff:'';
- if(staffHash)stops.push(onSnapshot(recent(['staff',staffHash,'days']),snap=>{staff=snap.docs.map(d=>d.data() as StaffDay);emit();},e=>onError(e)));
- else{staff=[];emit();}
+ const channel=hashes.length?await getDoc(doc(db,'channels',hashes[0])):null;staffHash=channel?.exists()?(channel.data() as Channel).staff||'':'';
+ if(staffHash)stops.push(
+  onSnapshot(doc(db,'staff',staffHash),snap=>{if(snap.exists()){list=snap.data() as Staff;emit();}},e=>onError(e)),
+  onSnapshot(collection(db,'staff',staffHash,'days'),snap=>{days=snap.docs.map(d=>d.data() as StaffDay);emit();},e=>onError(e)));
+ else emit();
+ return ()=>{stopped=true;stops.forEach(stop=>stop());};
+}
+// The lesson of every class on one chosen day, so classes can be compared on past lessons too.
+export async function watchSchoolDay(classes:{id:string,token:string}[],date:string,onChange:(lessons:Record<string,Lesson|null>)=>void,onError:(error:Error)=>void):Promise<Unsubscribe>{
+ await groupUser();const {db}=services(),hashes=await Promise.all(classes.map(c=>tokenHash(c.token))),lessons:Record<string,Lesson|null>={};let stopped=false;
+ const stops=classes.map((c,i)=>onSnapshot(doc(db,'channels',hashes[i],'lessons',date),snap=>{lessons[c.id]=snap.exists()?snap.data() as Lesson:null;if(!stopped&&Object.keys(lessons).length===classes.length)onChange({...lessons});},e=>onError(e)));
+ if(!classes.length)onChange({});
  return ()=>{stopped=true;stops.forEach(stop=>stop());};
 }
