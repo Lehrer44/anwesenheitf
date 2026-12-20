@@ -1,26 +1,32 @@
 import {useEffect,useState} from 'react';
-import {BarChart3,BookOpen,Check,ChevronRight,Users,X} from 'lucide-react';
-import {ready,watchPortal,watchSchoolOverview,type Access} from './api';
-import type {Lesson,Portal,StaffDay} from './firebase-data';
-import {courseToday} from './model';
-import {schoolStats,statsDays} from './school-stats';
+import {BarChart3,BookOpen,Check,ChevronRight,UserRound,Users,X} from 'lucide-react';
+import {ready,saveTeacherMarks,watchPortal,watchSchoolDay,watchSchoolOverview,type Access,type StaffView} from './api';
+import type {Lesson,Portal} from './firebase-data';
+import {classSessionChoices,classSessionDate,courseToday} from './model';
+import {dayStatus,schoolStats,statsDays} from './school-stats';
+import TeacherAttendance from './TeacherAttendance';
 
-// Class link of the chosen class; the school token stays in the URL for "Andere Klasse".
-export const classHash=(course:string,token:string,school:string)=>'#course='+encodeURIComponent(course)+'&group='+encodeURIComponent(token)+'&school='+encodeURIComponent(school);
+// Class link of the chosen class; the school token and the chosen date stay in the URL for "Andere Klasse".
+export const classHash=(course:string,token:string,school:string,date='')=>'#course='+encodeURIComponent(course)+'&group='+encodeURIComponent(token)+'&school='+encodeURIComponent(school)+(date?'&date='+encodeURIComponent(date):'');
 // sent: the class whose attendance was just sent, shown once as a confirmation.
-export const schoolHash=(course:string,school:string,sent='')=>'#course='+encodeURIComponent(course)+'&school='+encodeURIComponent(school)+(sent?'&sent='+encodeURIComponent(sent):'');
+export const schoolHash=(course:string,school:string,sent='',date='')=>'#course='+encodeURIComponent(course)+'&school='+encodeURIComponent(school)+(sent?'&sent='+encodeURIComponent(sent):'')+(date?'&date='+encodeURIComponent(date):'');
 const rememberKey=(course:string)=>'kursblick.school.'+course;
 function remembered(course:string){try{return localStorage.getItem(rememberKey(course))||'';}catch{return '';}}
 const weekdays=['So','Mo','Di','Mi','Do','Fr','Sa'];
+// The choice spans only a few weeks, so the year is left out to fit next to the title on phones.
+const shortLabel=(date:string)=>{const d=new Date(date+'T12:00:00Z');return weekdays[d.getUTCDay()]+' '+date.slice(8)+'.'+date.slice(5,7)+'.';};
 const dayLabel=(date:string)=>{const d=new Date(date+'T12:00:00Z');return weekdays[d.getUTCDay()]+' '+d.toLocaleDateString('de-DE',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'});};
 
 export default function SchoolPortal(){
  const params=new URLSearchParams(location.hash.slice(1)),access:Access={course:params.get('course')||'',token:'',school:params.get('school')||''};
  const [portal,setPortal]=useState<Portal|null>(null),[err,setErr]=useState(''),[sent,setSent]=useState(params.get('sent')||'');
- const [overview,setOverview]=useState<{lessons:Record<string,Lesson[]>,staff:StaffDay[]}|null>(null),[overviewErr,setOverviewErr]=useState('');
+ const [overview,setOverview]=useState<{lessons:Record<string,Lesson[]>,staff:StaffView|null}|null>(null),[overviewErr,setOverviewErr]=useState('');
+ // An explicitly chosen date (also when coming back from a class) is kept while it stays selectable.
+ const [chosen,setChosen]=useState(params.get('date')||''),[dayLessons,setDayLessons]=useState<{date:string,lessons:Record<string,Lesson|null>}|null>(null);
+ const [teacherDialog,setTeacherDialog]=useState(false),[busy,setBusy]=useState(false),[teacherErr,setTeacherErr]=useState(''),[notice,setNotice]=useState('');
  useEffect(()=>{
   // The confirmation is shown once; reloading the page does not repeat it.
-  if(sent)history.replaceState(null,'',location.pathname+location.search+schoolHash(access.course,access.school!));
+  if(sent)history.replaceState(null,'',location.pathname+location.search+schoolHash(access.course,access.school!,'',chosen));
   let stop=()=>{},gone=false;
   ready().then(()=>watchPortal(access,next=>{if(!gone){setPortal(next);setErr('');}},e=>{if(!gone)setErr(e.message);})).then(s=>{if(gone)s();else stop=s;}).catch(e=>{if(!gone)setErr((e as Error).message);});
   return()=>{gone=true;stop();};
@@ -32,22 +38,39 @@ export default function SchoolPortal(){
   watchSchoolOverview(portal.classes,value=>{if(!gone){setOverview(value);setOverviewErr('');}},e=>{if(!gone)setOverviewErr(e.message);}).then(s=>{if(gone)s();else stop=s;}).catch(e=>{if(!gone)setOverviewErr((e as Error).message);});
   return()=>{gone=true;stop();};
  },[classKey]);
+ const today=courseToday(),staff=overview?.staff||null,sessions=staff?{sessions:staff.days}:null;
+ const choices=sessions?classSessionChoices(sessions,today):[];
+ const date=sessions?classSessionDate(sessions,chosen,today,!!chosen):'';
+ useEffect(()=>{
+  if(!portal||!date)return;
+  let stop=()=>{},gone=false;
+  watchSchoolDay(portal.classes,date,lessons=>{if(!gone)setDayLessons({date,lessons});},e=>{if(!gone)setOverviewErr(e.message);}).then(s=>{if(gone)s();else stop=s;}).catch(e=>{if(!gone)setOverviewErr((e as Error).message);});
+  return()=>{gone=true;stop();};
+ },[classKey,date]);
+ function choose(next:string){setChosen(next);history.replaceState(null,'',location.pathname+location.search+schoolHash(access.course,access.school!,'',next));}
  function open(id:string,token:string){
   try{localStorage.setItem(rememberKey(access.course),id);}catch{/* optional convenience */}
-  location.hash=classHash(access.course,token,access.school!);
+  location.hash=classHash(access.course,token,access.school!,chosen&&date);
  }
- const last=remembered(access.course),stats=overview?schoolStats(overview.lessons,overview.staff,courseToday()):null;
+ const last=remembered(access.course),stats=overview?schoolStats(overview.lessons,staff?.days||[],today):null;
+ const classes=dayLessons?.date===date?dayStatus(dayLessons.lessons):{},staffDay=staff?.days.find(d=>d.date===date);
  const sentClass=portal?.classes.find(c=>c.id===sent);
  return <div className="app group-mode"><div className="main"><main className="content school-portal">
   {err?<div className="alert error" role="alert">{err}</div>:!portal?<div className="loading"><BookOpen size={32}/><p>Klassen werden geladen …</p></div>:<>
    {sentClass&&<div className="alert success" role="status"><span><Check size={16}/> Anwesenheit für <strong dir="auto">{sentClass.name}</strong> gesendet.</span><button onClick={()=>setSent('')} aria-label="Hinweis schließen"><X size={16}/></button></div>}
+   {notice&&<div className="alert success" role="status"><span><Check size={16}/> {notice}</span><button onClick={()=>setNotice('')} aria-label="Hinweis schließen"><X size={16}/></button></div>}
    <div className="school-layout">
     <section className="panel school-classes-panel" aria-labelledby="school-title">
-     <div className="panelhead"><div><h1 id="school-title" className="school-title" dir="auto">{portal.title}</h1><p>{stats?.current?`Aktueller Termin: ${dayLabel(stats.current)}`:'Bitte deine Klasse wählen.'}</p></div></div>
-     {!portal.classes.length?<div className="empty"><p>Noch keine Klassen angelegt.</p></div>:<div className="school-classes">{portal.classes.map(c=>{const st=stats?.classes[c.id];return <button type="button" key={c.id} className={'school-class'+(st?.reported?' reported':'')} onClick={()=>open(c.id,c.token)}>
+     <div className="panelhead school-head"><h1 id="school-title" className="school-title" dir="auto">{portal.title}</h1>
+      <div className="school-tools">
+       <button type="button" className="btn school-teachers" title={staff?'Lehrer-Anwesenheit':'Die Lehrerliste wird von der Kursleitung eingerichtet'} disabled={!staffDay||!!staffDay.cancelled} onClick={()=>{setTeacherErr('');setTeacherDialog(true);}}><UserRound size={18}/>Lehrer</button>
+       <select aria-label="Termin wählen" disabled={!choices.length} value={date} onChange={e=>choose(e.target.value)}>{!date&&<option value="">{overview?'Kein Termin':'Wird geladen …'}</option>}{choices.map(d=><option key={d.date} value={d.date}>{shortLabel(d.date)}{d.cancelled?' · Ausfall':''}</option>)}</select>
+      </div>
+     </div>
+     {!portal.classes.length?<div className="empty"><p>Noch keine Klassen angelegt.</p></div>:<div className="school-classes">{portal.classes.map(c=>{const st=classes[c.id];return <button type="button" key={c.id} className={'school-class'+(st?.reported?' reported':'')} onClick={()=>open(c.id,c.token)}>
       <span className="mini-icon" aria-hidden="true">{st?.reported?<Check size={18}/>:<Users size={18}/>}</span>
       <span className="school-class-name"><strong dir="auto">{c.name}</strong>{c.id===last&&<small>Zuletzt geöffnet</small>}</span>
-      {st?.reported?<span className="school-class-count" aria-label={`Gesendet: ${st.present} von ${st.total} anwesend`}>{st.present}/{st.total}</span>:st&&st.total>0?<span className="school-class-open">offen</span>:null}
+      {st?.cancelled?<span className="school-class-open">Ausfall</span>:st?.reported?<span className="school-class-count" aria-label={`Gesendet: ${st.present} von ${st.total} anwesend`}>{st.present}/{st.total}</span>:st&&st.total>0&&date<=today?<span className="school-class-open">offen</span>:null}
       <ChevronRight size={18}/>
      </button>;})}</div>}
     </section>
@@ -59,6 +82,7 @@ export default function SchoolPortal(){
      </table>}
     </section>
    </div>
+   {teacherDialog&&staff&&staffDay&&!staffDay.cancelled&&<TeacherAttendance key={date} staff={staff} date={date} groupId="" dateLabel={dayLabel(date)} busy={busy} error={teacherErr} onClose={()=>{setTeacherErr('');setTeacherDialog(false);}} onSave={async changes=>{setBusy(true);setTeacherErr('');try{await saveTeacherMarks(staff.hash,date,changes);setNotice('Lehrer-Anwesenheit gesendet.');setTeacherDialog(false);return true;}catch(e){setTeacherErr((e as Error).message);return false;}finally{setBusy(false);}}}/>}
   </>}
  </main></div></div>;
 }

@@ -542,3 +542,11 @@
 .icon-action:hover:not(:disabled){background:#eef3ef}.icon-action.danger{color:#a32128}.icon-action.danger:hover:not(:disabled){background:#fce4e5}.icon-action:disabled{opacity:.45}
 .manage-list .editor-empty{text-align:left;padding:18px}
 @media(max-width:400px){.manage-head{padding:14px 12px}.manage-row{padding:4px 4px 4px 12px;gap:8px}.manage-row .group-avatar{display:none}.icon-action{width:40px}}
+
+/* School overview: title left, teacher attendance and date choice right */
+.school-head{flex-wrap:wrap;gap:10px 16px}
+.school-head .school-title{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.school-tools{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.school-tools .btn{min-height:44px}
+.school-tools select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid #cfdcd5;border-radius:8px;background:#fff;color:#253d3a;max-width:100%}
+@media(max-width:400px){.school-head{padding:14px 12px 14px 16px}.school-tools{flex-wrap:nowrap;gap:6px}.school-tools .btn{padding:0 10px}.school-tools select{padding:0 6px}}
