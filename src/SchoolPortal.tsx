@@ -5,6 +5,7 @@ import type {Lesson,Portal} from './firebase-data';
 import {classSessionChoices,classSessionDate,courseToday} from './model';
 import {dayStatus,schoolStats,statsDays} from './school-stats';
 import TeacherAttendance from './TeacherAttendance';
+import DatePicker from './DatePicker';
 
 // Class link of the chosen class; the school token and the chosen date stay in the URL for "Andere Klasse".
 export const classHash=(course:string,token:string,school:string,date='')=>'#course='+encodeURIComponent(course)+'&group='+encodeURIComponent(token)+'&school='+encodeURIComponent(school)+(date?'&date='+encodeURIComponent(date):'');
@@ -13,8 +14,6 @@ export const schoolHash=(course:string,school:string,sent='',date='')=>'#course=
 const rememberKey=(course:string)=>'kursblick.school.'+course;
 function remembered(course:string){try{return localStorage.getItem(rememberKey(course))||'';}catch{return '';}}
 const weekdays=['So','Mo','Di','Mi','Do','Fr','Sa'];
-// The choice spans only a few weeks, so the year is left out to fit next to the title on phones.
-const shortLabel=(date:string)=>{const d=new Date(date+'T12:00:00Z');return weekdays[d.getUTCDay()]+' '+date.slice(8)+'.'+date.slice(5,7)+'.';};
 const dayLabel=(date:string)=>{const d=new Date(date+'T12:00:00Z');return weekdays[d.getUTCDay()]+' '+d.toLocaleDateString('de-DE',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'});};
 
 export default function SchoolPortal(){
@@ -64,7 +63,7 @@ export default function SchoolPortal(){
      <div className="panelhead school-head"><h1 id="school-title" className="school-title" dir="auto">{portal.title}</h1>
       <div className="school-tools">
        <button type="button" className="btn school-teachers" title={staff?'Lehrer-Anwesenheit':'Die Lehrerliste wird von der Kursleitung eingerichtet'} disabled={!staffDay||!!staffDay.cancelled} onClick={()=>{setTeacherErr('');setTeacherDialog(true);}}><UserRound size={18}/>Lehrer</button>
-       <select aria-label="Termin wählen" disabled={!choices.length} value={date} onChange={e=>choose(e.target.value)}>{!date&&<option value="">{overview?'Kein Termin':'Wird geladen …'}</option>}{choices.map(d=><option key={d.date} value={d.date}>{shortLabel(d.date)}{d.cancelled?' · Ausfall':''}</option>)}</select>
+       <DatePicker choices={choices} value={date} onChange={choose} placeholder={overview?'Kein Termin':'Wird geladen …'}/>
       </div>
      </div>
      {!portal.classes.length?<div className="empty"><p>Noch keine Klassen angelegt.</p></div>:<div className="school-classes">{portal.classes.map(c=>{const st=classes[c.id];return <button type="button" key={c.id} className={'school-class'+(st?.reported?' reported':'')} onClick={()=>open(c.id,c.token)}>

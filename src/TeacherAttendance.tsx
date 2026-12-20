@@ -36,7 +36,7 @@ export default function TeacherAttendance({staff,date,groupId,dateLabel,busy,err
    <div className="group-panel teacher-list"><div className="checklist">{rows.map(t=><div className={'checkrow'+(t.role?' teacher-row':'')} key={t.row}><div className="studentname">{t.role&&<span className="avatar">{t.role}</span>}<strong className="student-label" dir="auto">{t.name}</strong></div><div className="status-buttons">{statuses.map(v=><button key={v} type="button" disabled={busy} title={v} aria-label={`${t.name}: ${v}`} aria-pressed={draft[t.row]===v} className={'status-btn '+v+(draft[t.row]===v?' chosen':'')} onClick={()=>setDraft({...draft,[t.row]:v})}><span className="status-symbol" aria-hidden="true">{v==='anwesend'?<Check size={19}/>:<X size={19}/>}</span><span className="status-text">{v}</span></button>)}</div></div>)}</div></div>
   </>}
   {error&&<p className="form-error" role="alert">{error}</p>}
-  <div className="modal-actions"><button type="button" className="btn" disabled={busy} onClick={close}>Schließen</button><button type="button" className="btn primary" disabled={busy||!dirty} onClick={()=>void onSave(changes)}><Send size={17}/>{busy?'Wird gesendet …':'Anwesenheit senden'}</button></div>
+  <div className="modal-actions"><button type="button" className="btn" disabled={busy} onClick={close}>Schließen</button><button type="button" className="btn primary" disabled={busy||!dirty} onClick={()=>void onSave(changes)}><Send size={17}/>{busy?'Wird gesendet …':'Senden'}</button></div>
   <p className="hint">Voreinstellung: abwesend. Jeder kann jeden Lehrer markieren; die Liste gilt für alle Klassen.</p>
  </section>{history&&<TeacherHistory staff={staff} groupId={groupId} onClose={()=>setHistory(false)}/>}</div>;
 }

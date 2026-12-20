@@ -410,7 +410,7 @@
 .school-class strong{flex:1;min-width:0;overflow-wrap:anywhere}
 .school-class small{color:#286b54;font-size:12px;font-weight:600}
 .class-switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;border-bottom:1px solid #edf1ee;font-size:15px}
-.class-switch .textbutton{font-size:13px;font-weight:600}
+.class-switch .class-date{font-size:14px;font-weight:600;color:#286b54;white-space:nowrap}
 .school-link-card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px;margin-bottom:20px;flex-wrap:wrap}
 .school-link-card p{font-size:12px;color:#7a8983;margin-top:6px;line-height:1.6;max-width:560px}
 .school-link-card .groupcard-links{align-items:center}
@@ -550,3 +550,18 @@
 .school-tools .btn{min-height:44px}
 .school-tools select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid #cfdcd5;border-radius:8px;background:#fff;color:#253d3a;max-width:100%}
 @media(max-width:400px){.school-head{padding:14px 12px 14px 16px}.school-tools{flex-wrap:nowrap;gap:6px}.school-tools .btn{padding:0 10px}.school-tools select{padding:0 6px}}
+
+/* Date picker: closes on tap (no "Fertig" on iPhones), as wide as the chosen date */
+.date-picker{position:relative;display:inline-block;max-width:100%}
+.date-picker-button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px 0 12px;border:1px solid #cfdcd5;border-radius:8px;background:#fff;color:#253d3a;font-size:16px;white-space:nowrap;cursor:pointer}
+.date-picker-button:disabled{opacity:.6;cursor:default}.date-picker-button svg{flex-shrink:0;color:#6b7f76}
+.date-picker-list{position:absolute;right:0;top:calc(100% + 4px);z-index:30;min-width:100%;max-height:min(60vh,360px);overflow-y:auto;margin:0;padding:4px;list-style:none;background:#fff;border:1px solid #cfdcd5;border-radius:10px;box-shadow:0 12px 30px #1f3a3022}
+.date-picker-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 12px;border-radius:7px;font-size:16px;white-space:nowrap;cursor:pointer}
+.date-picker-list li:hover,.date-picker-list li:focus{background:#eef3ef;outline:none}
+.date-picker-list li[aria-selected="true"]{font-weight:700;color:#1f5945}.date-picker-list li.cancelled{color:#8a6d1f}
+.overview-date .date-picker-button{min-height:38px}
+/* Class book list: add button next to the title */
+.classbook-head{display:flex;align-items:center;gap:12px;margin-right:56px}.classbook-head h2{margin-bottom:0!important}
+.classbook-head .classbook-add{margin-left:auto;min-height:38px;padding:6px 12px;font-size:14px}
+/* Class view: Klassenbuch takes the room, the house button stays compact and always shows its icon */
+@media(max-width:760px){.group-panel .classbook-actions{grid-template-columns:minmax(0,1fr) 56px}.group-panel .classbook-actions:has(> :only-child){grid-template-columns:minmax(0,1fr)}.group-panel .classbook-actions .home-button svg{display:block!important;width:20px;height:20px}}
