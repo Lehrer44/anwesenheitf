@@ -563,5 +563,11 @@
 /* Class book list: add button next to the title */
 .classbook-head{display:flex;align-items:center;gap:12px;margin-right:56px}.classbook-head h2{margin-bottom:0!important}
 .classbook-head .classbook-add{margin-left:auto;min-height:38px;padding:6px 12px;font-size:14px}
-/* Class view: Klassenbuch takes the room, the house button stays compact and always shows its icon */
-@media(max-width:760px){.group-panel .classbook-actions{grid-template-columns:minmax(0,1fr) 56px}.group-panel .classbook-actions:has(> :only-child){grid-template-columns:minmax(0,1fr)}.group-panel .classbook-actions .home-button svg{display:block!important;width:20px;height:20px}}
+/* Class view: count on the left, Klassenbuch and the house button on the same line (compact height) */
+@media(max-width:760px){
+ .group-panel .group-tools{grid-template-areas:"info actions"!important;grid-template-columns:minmax(0,1fr) auto!important}
+ .group-panel .classbook-actions{grid-template-columns:auto 44px!important}.group-panel .classbook-actions:has(> :only-child){grid-template-columns:auto!important}
+ .group-panel .classbook-actions .btn{padding:6px 10px!important}.group-panel .classbook-actions .home-button{padding:6px!important}
+ .group-panel .classbook-actions .btn svg{display:block!important;width:19px;height:19px}
+}
+@media(max-width:360px){.group-panel .classbook-actions .btn-label{display:none}.group-panel .classbook-actions{grid-template-columns:44px 44px!important}}
