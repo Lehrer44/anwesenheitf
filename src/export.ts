@@ -52,9 +52,10 @@ export function makeDocx(s:State,from='',to='',today=courseToday()){
  const pages=exportPages(rows).map(([right,left],i)=>`${i?pageBreak:''}${heading(title)}${pageTable(right,left)}`).join('');
  return docx(pages+(rows.length?'':paragraph('لا توجد مواعيد في هذه الفترة.')));
 }
-// Pupil list: one class per page (title = class name), a single name column in the same style.
+// Pupil list: one class per page (title = class name), number (right) and name columns in the same style.
+// Numbers run on across columns and pages, so the last number is the class size.
 // Columns are added next to each other when a class does not fit the page height.
-export const listColumns=3,listWidth=2800;
+export const listColumns=3,numberWidth=950,listWidth=2150;
 export type ClassList={name:string,pupils:string[]};
 // Only pupils who were present at least minPresent times; the class order of the course is kept.
 export function studentLists(s:State,groupId='',minPresent=0):ClassList[]{
@@ -71,15 +72,17 @@ export function listPages(pupils:string[]):string[][][]{
  }
  return pages.length?pages:[[[]]];
 }
-function listTable(columns:string[][]){
- const grid=columns.flatMap((_,i)=>i?[gap,listWidth]:[listWidth]),total=grid.reduce((a,b)=>a+b,0),spacer=cell(gap,'',{lines:false}),height=Math.max(...columns.map(c=>c.length));
- const rows=[`<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="485" w:hRule="atLeast"/><w:tblHeader/></w:trPr>${columns.map(()=>cell(listWidth,'الاسم',{fill:'D9D9D9',bold:true})).join(spacer)}</w:tr>`];
- for(let i=0;i<height;i++)rows.push(`<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="371" w:hRule="atLeast"/></w:trPr>${columns.map(c=>c[i]===undefined?cell(listWidth,'',{lines:false}):cell(listWidth,c[i],{fill:i%2?'F2F2F2':'FFFFFF'})).join(spacer)}</w:tr>`);
+function listTable(columns:string[][],first:number){
+ const starts=columns.map((_,i)=>first+columns.slice(0,i).reduce((n,c)=>n+c.length,0));
+ const grid=columns.flatMap((_,i)=>i?[gap,numberWidth,listWidth]:[numberWidth,listWidth]),total=grid.reduce((a,b)=>a+b,0),spacer=cell(gap,'',{lines:false}),height=Math.max(...columns.map(c=>c.length));
+ const head=cell(numberWidth,'الرقم',{fill:'D9D9D9',bold:true})+cell(listWidth,'الاسم',{fill:'D9D9D9',bold:true});
+ const rows=[`<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="485" w:hRule="atLeast"/><w:tblHeader/></w:trPr>${columns.map(()=>head).join(spacer)}</w:tr>`];
+ for(let i=0;i<height;i++)rows.push(`<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="371" w:hRule="atLeast"/></w:trPr>${columns.map((c,k)=>{const fill=i%2?'F2F2F2':'FFFFFF';return c[i]===undefined?cell(numberWidth,'',{lines:false})+cell(listWidth,'',{lines:false}):cell(numberWidth,String(starts[k]+i),{fill})+cell(listWidth,c[i],{fill});}).join(spacer)}</w:tr>`);
  return `<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w="${total}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:start w:w="108" w:type="dxa"/><w:end w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows.join('')}</w:tbl>`;
 }
 export function makeStudentListDocx(s:State,groupId='',minPresent=0){
  const lists=studentLists(s,groupId,minPresent);
- const body=lists.flatMap(l=>listPages(l.pupils).map(columns=>heading(l.name)+(l.pupils.length?listTable(columns):paragraph('لا يوجد طلاب.')))).map((page,i)=>(i?pageBreak:'')+page).join('');
+ const body=lists.flatMap(l=>listPages(l.pupils).map((columns,p)=>heading(l.name)+(l.pupils.length?listTable(columns,1+p*exportRows*listColumns):paragraph('لا يوجد طلاب.')))).map((page,i)=>(i?pageBreak:'')+page).join('');
  return docx(body||paragraph('لا توجد صفوف.'));
 }
 function docx(body:string){

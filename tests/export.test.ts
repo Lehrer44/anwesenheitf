@@ -46,7 +46,12 @@ assert.deepEqual(listPages(names(80)).map(p=>p.map(c=>c.length)),[[27,27,26]]);
 assert.deepEqual(listPages(names(120)).map(p=>p.map(c=>c.length)),[[36,36,36],[12]]);
 assert.deepEqual(listPages([]),[[[]]]);
 const list=entries(makeStudentListDocx(s,'',0))['word/document.xml'];
-for(const text of ['Klasse 1','Klasse 2','الاسم','Anna','Clara','<w:bidiVisual/>','w:fill="D9D9D9"'])assert.ok(list.includes(text),text);
+for(const text of ['Klasse 1','Klasse 2','الاسم','الرقم','Anna','Clara','<w:bidiVisual/>','w:fill="D9D9D9"'])assert.ok(list.includes(text),text);
+// Numbers run on across columns and pages, so the last number is the class size; the page width is respected.
+const long=structuredClone(s);mutate(long,{action:'addStudents',names:names(118).join('\n'),group:long.groups[0].id});
+const longDoc=entries(makeStudentListDocx(long,long.groups[0].id,0))['word/document.xml'],nums=[...longDoc.matchAll(/<w:t xml:space="preserve">(\d+)<\/w:t>/g)].map(m=>Number(m[1]));
+assert.deepEqual(nums.sort((a,b)=>a-b),Array.from({length:120},(_,i)=>i+1));assert.equal((longDoc.match(/w:type="page"/g)||[]).length,1);
+const width=Math.max(...[...longDoc.matchAll(/<w:tblW w:w="(\d+)"/g)].map(m=>Number(m[1])));assert.ok(width<=11906-851*2,String(width));
 assert.equal((list.match(/w:type="page"/g)||[]).length,1);
 const one=entries(makeStudentListDocx(s,s.groups[0].id,1))['word/document.xml'];assert.ok(one.includes('Anna')&&!one.includes('Ben')&&!one.includes('Klasse 2'));
 console.log('Pupil list checks passed: minimum attendance, chosen class, one class per page and extra columns.');
