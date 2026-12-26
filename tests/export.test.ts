@@ -54,5 +54,15 @@ assert.deepEqual(nums.sort((a,b)=>a-b),Array.from({length:120},(_,i)=>i+1));asse
 const width=Math.max(...[...longDoc.matchAll(/<w:tblW w:w="(\d+)"/g)].map(m=>Number(m[1])));assert.ok(width<=11906-851*2,String(width));
 assert.equal((list.match(/w:type="page"/g)||[]).length,1);
 const one=entries(makeStudentListDocx(s,s.groups[0].id,1))['word/document.xml'];assert.ok(one.includes('Anna')&&!one.includes('Ben')&&!one.includes('Klasse 2'));
+// All classes: an overview table comes first (total, then each class with its count); a single class has none.
+const sumDoc=entries(makeStudentListDocx(s,'',0))['word/document.xml'];
+assert.ok(sumDoc.indexOf('المجموع')>-1&&sumDoc.indexOf('المجموع')<sumDoc.indexOf('Anna'));
+const firstTable=sumDoc.slice(sumDoc.indexOf('<w:tbl>'),sumDoc.indexOf('</w:tbl>'));for(const text of ['المجموع','>3<','Klasse 1','>2<','Klasse 2','>1<'])assert.ok(firstTable.includes(text),text);
+assert.ok(firstTable.indexOf('المجموع')<firstTable.indexOf('Klasse 1'));
+assert.ok(!entries(makeStudentListDocx(s,s.groups[0].id,0))['word/document.xml'].includes('المجموع'));
+assert.ok(entries(makeStudentListDocx(s,'',1))['word/document.xml'].includes('>2<'));
+assert.deepEqual(listPages(names(100),31).map(p=>p.map(c=>c.length)),[[31,31,31],[7]]);
+const nums2=[...entries(makeStudentListDocx(long,'',0))['word/document.xml'].matchAll(/<w:t xml:space="preserve">(\d+)<\/w:t>/g)].map(m=>Number(m[1]));
+for(let i=1;i<=120;i++)assert.ok(nums2.includes(i),String(i));
 console.log('Pupil list checks passed: minimum attendance, chosen class, one class per page and extra columns.');
 console.log('Export checks passed: Arabic Word layout, weekday names, counts for past lessons only, cancellations, date filtering, one or two tables per page and page breaks.');
