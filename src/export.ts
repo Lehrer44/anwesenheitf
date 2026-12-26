@@ -64,13 +64,25 @@ export function studentLists(s:State,groupId='',minPresent=0):ClassList[]{
  return s.groups.filter(g=>!groupId||g.id===groupId).map(g=>({name:displayClassName(g.name),pupils:s.students.filter(p=>p.group===g.id&&!p.archived&&(present.get(p.id)||0)>=minPresent).map(p=>p.name)}));
 }
 // Pages of one class: up to 36 names per column and three columns per page, split evenly.
-export function listPages(pupils:string[]):string[][][]{
+// firstRows is smaller when the overview table shares the first page.
+export function listPages(pupils:string[],firstRows=exportRows):string[][][]{
  const pages:string[][][]=[];
- for(let i=0;i<pupils.length;i+=exportRows*listColumns){
-  const chunk=pupils.slice(i,i+exportRows*listColumns),count=Math.ceil(chunk.length/exportRows),size=Math.ceil(chunk.length/count);
-  pages.push(Array.from({length:count},(_,c)=>chunk.slice(c*size,(c+1)*size)));
+ for(let i=0;i<pupils.length;){
+  const rows=pages.length?exportRows:firstRows,chunk=pupils.slice(i,i+rows*listColumns),count=Math.ceil(chunk.length/rows),size=Math.ceil(chunk.length/count);
+  pages.push(Array.from({length:count},(_,c)=>chunk.slice(c*size,(c+1)*size)));i+=chunk.length;
  }
  return pages.length?pages:[[[]]];
+}
+// Overview for all classes: total on the right, then each class with its number of listed pupils.
+export const summaryClasses=8;
+function summaryTable(lists:ClassList[]){
+ const chunks:ClassList[][]=[];for(let i=0;i<lists.length;i+=summaryClasses)chunks.push(lists.slice(i,i+summaryClasses));
+ const cols=Math.min(lists.length,summaryClasses)+1,width=Math.min(1600,Math.floor(10204/cols)),total=lists.reduce((n,l)=>n+l.pupils.length,0),blank=cell(width,'',{lines:false});
+ const row=(cells:string,head:boolean)=>`<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="${head?485:440}" w:hRule="atLeast"/></w:trPr>${cells}</w:tr>`;
+ const rows=chunks.flatMap((chunk,i)=>{const pad=blank.repeat(cols-1-chunk.length);return [
+  row((i?blank:cell(width,'المجموع',{fill:'D9D9D9',bold:true}))+chunk.map(l=>cell(width,l.name,{fill:'D9D9D9',bold:true})).join('')+pad,true),
+  row((i?blank:cell(width,String(total),{bold:true}))+chunk.map(l=>cell(width,String(l.pupils.length))).join('')+pad,false)];});
+ return `<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w="${width*cols}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:start w:w="108" w:type="dxa"/><w:end w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${`<w:gridCol w:w="${width}"/>`.repeat(cols)}</w:tblGrid>${rows.join('')}</w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="160"/></w:pPr></w:p>`;
 }
 function listTable(columns:string[][],first:number){
  const starts=columns.map((_,i)=>first+columns.slice(0,i).reduce((n,c)=>n+c.length,0));
@@ -80,9 +92,13 @@ function listTable(columns:string[][],first:number){
  for(let i=0;i<height;i++)rows.push(`<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="371" w:hRule="atLeast"/></w:trPr>${columns.map((c,k)=>{const fill=i%2?'F2F2F2':'FFFFFF';return c[i]===undefined?cell(numberWidth,'',{lines:false})+cell(listWidth,'',{lines:false}):cell(numberWidth,String(starts[k]+i),{fill})+cell(listWidth,c[i],{fill});}).join(spacer)}</w:tr>`);
  return `<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w="${total}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:start w:w="108" w:type="dxa"/><w:end w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows.join('')}</w:tbl>`;
 }
+// Rows the overview takes from the first class page (two rows per block of classes plus spacing).
+const firstListRows=(lists:ClassList[],groupId:string)=>!groupId&&lists.length?exportRows-Math.ceil((970*Math.ceil(lists.length/summaryClasses)+600)/371):exportRows;
+export const studentListPageCount=(lists:ClassList[],groupId:string)=>lists.reduce((n,l,k)=>n+listPages(l.pupils,k?exportRows:firstListRows(lists,groupId)).length,0);
 export function makeStudentListDocx(s:State,groupId='',minPresent=0){
- const lists=studentLists(s,groupId,minPresent);
- const body=lists.flatMap(l=>listPages(l.pupils).map((columns,p)=>heading(l.name)+(l.pupils.length?listTable(columns,1+p*exportRows*listColumns):paragraph('لا يوجد طلاب.')))).map((page,i)=>(i?pageBreak:'')+page).join('');
+ const lists=studentLists(s,groupId,minPresent),overview=!groupId&&lists.length>0,firstRows=firstListRows(lists,groupId);
+ const pages=lists.flatMap((l,k)=>{let first=1;return listPages(l.pupils,k===0?firstRows:exportRows).map(columns=>{const page=heading(l.name)+(l.pupils.length?listTable(columns,first):paragraph('لا يوجد طلاب.'));first+=columns.reduce((n,c)=>n+c.length,0);return page;});});
+ const body=pages.map((page,i)=>(i?pageBreak:overview?summaryTable(lists):'')+page).join('');
  return docx(body||paragraph('لا توجد صفوف.'));
 }
 function docx(body:string){
