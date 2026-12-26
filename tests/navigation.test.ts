@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {viewFromHash,hashForView,type View} from '../src/navigation.ts';
-for(const view of ['matrix','groups'] as View[]){
+for(const view of ['matrix','groups','registrations'] as View[]){
  const hash=hashForView('#course=list-1',view);
  assert.equal(viewFromHash(hash),view); // The reload uses exactly this URL again.
  assert.equal(new URLSearchParams(hash.slice(1)).get('course'),'list-1');

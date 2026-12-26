@@ -598,3 +598,49 @@
 .mark-choice .cellstatus{display:inline-flex;align-items:center;justify-content:center;width:34px;height:28px;border-radius:6px;font-weight:700}
 .mark-choice .cellstatus.offen{box-shadow:inset 0 0 0 1px #c8d3cd}
 .matrix.consolidated button.cellstatus.not-listed{background:transparent;color:#98a39c;font-weight:400;font-size:14px}
+/* Registration of children through the school link and contact data of the administration */
+.register-button{display:flex;width:calc(100% - 28px);justify-content:center;min-height:48px;margin:12px 14px 14px;font-weight:600}
+.registration-modal{max-width:620px}
+.registration-modal form{display:block}
+.registration-section{border:0;padding:0;margin:0 0 18px;min-width:0}
+.registration-section legend{font-size:17px;font-weight:700;color:#1f3a30;padding:0;margin-bottom:10px}
+.registration-child{border:1px solid #d5ded9;border-radius:12px;padding:12px;margin-bottom:12px;background:#fafcfb}
+.registration-child-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;min-height:32px}
+.registration-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.registration-pair>*{min-width:0}.registration-pair input{width:100%;min-width:0}
+.registration-pair.zip-city{grid-template-columns:96px 1fr}
+.registration-label{font-size:14px;color:#56705f;margin:10px 0 6px}.registration-label small{color:#7b8f84}
+.registration-modal .segmented{margin-bottom:6px}
+.registration-age{display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:12px}.registration-age span{font-size:14px;color:#56705f}.registration-age strong{font-size:17px;margin-top:6px}
+.phone-row{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr) auto;gap:8px;margin-bottom:8px;align-items:center}.phone-row input{width:100%;min-width:0;margin:0!important}
+.phone-row:has(> :nth-child(2):last-child){grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr)}
+.btn.add-row{width:100%;justify-content:center;min-height:44px;border-style:dashed}
+.consent-text{max-height:220px;overflow:auto;border:1px solid #d5ded9;border-radius:10px;padding:10px 12px;background:#fff;font-size:14px;line-height:1.45;color:#304a40}
+.consent-text h3{font-size:15px;margin:0 0 8px}.consent-text p{margin:0 0 8px}
+.registration-sign-hint{text-align:left!important;margin:10px 0 8px!important}
+.signature-pad{display:block;width:100%;height:170px;border:2px dashed #9fb8ab;border-radius:12px;background:#fff;touch-action:none;cursor:crosshair}
+.signature-pad.signed{border-style:solid;border-color:#286b54}
+.signature-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:14px;color:#56705f}
+.registration-done{text-align:center;padding:10px 0}.registration-done .mini-icon{display:inline-flex;width:48px;height:48px;border-radius:50%;align-items:center;justify-content:center;background:#e2efe8;color:#1f5945}
+.registration-done h3{margin:12px 0 6px}.registration-done p{color:#56705f;margin:0 0 16px}
+.top-tab{position:relative}.tab-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#b42318;color:#fff;font-size:12px;font-weight:700}
+.registrations{padding:14px}.registration-list{display:grid;gap:12px;margin-top:12px}
+.registration-card{border:1px solid #d5ded9;border-radius:12px;padding:12px;background:#fff}
+.registration-card-head small{color:#6b7f76}
+.registration-children{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}
+.registration-children li{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,40%);gap:10px;align-items:center}
+.registration-children li>div{display:flex;flex-direction:column;min-width:0}.registration-children li small{color:#6b7f76}.registration-children select{width:100%;min-width:0}
+.registration-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:10px 0;font-size:15px}.registration-facts dt{color:#6b7f76}.registration-facts dd{margin:0;display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
+.registration-facts a{display:inline-flex;align-items:center;gap:6px;color:#1f5945}
+.signature-image{display:block;max-width:220px;width:100%;border:1px solid #d5ded9;border-radius:8px;background:#fff}
+.registration-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.name-button{border:0;background:transparent;padding:0;margin:0;text-align:inherit;color:inherit;font:inherit;cursor:pointer;text-decoration:underline dotted #9fb8ab;text-underline-offset:4px}
+.name-button:hover{color:#1f5945}
+.contact-siblings{text-align:left!important;margin:-4px 0 8px!important}
+.consent-details summary{cursor:pointer;color:#1f5945;margin:8px 0}
+.emergency-facts{display:grid;gap:12px;margin:8px 0}
+.emergency-call{justify-content:center;min-height:52px;font-size:18px}
+.emergency-address{display:flex;gap:10px;align-items:flex-start;margin:0;font-size:17px;line-height:1.4}.emergency-address svg{flex-shrink:0;margin-top:2px;color:#56705f}
+@media(max-width:400px){.registration-pair{grid-template-columns:1fr}.registration-pair.zip-city{grid-template-columns:88px 1fr}.registration-children li{grid-template-columns:1fr}}
+@media(max-width:360px){.top-tab{padding:0 7px;font-size:14px}}
+/* Three header tabs on phones: text only */
+@media(max-width:520px){.top-tabs{gap:2px}.top-tab{padding:0 9px!important;font-size:15px!important;gap:5px}.top-tab svg{display:none!important}.header-actions .live{display:none}}

@@ -15,6 +15,9 @@ service cloud.firestore {
   //   cancelled, roster, rosterIds, marks, reportedAt:timestamp|null.
   // channels/{hash}/classbook/{date}: ownerUid, courseId, groupId, date,
   //   quran, bildung, arabisch, optional bemerkungen (<=2000 each, at least one), updatedAt:timestamp.
+  // registrations/{id}: written once through an active school link, read and removed only by the administration.
+  // courses/{id}/families/{id}: contact data of a family (parents, phones, address, children, signature). Owner only.
+  // portals/{hash}/emergency/{pupil}: one phone number and the address; school link holders may get single entries.
   // Groups can only replace their own complete marks + server timestamp.
   // A channel path is a bearer credential, just like the existing secret link.
   function signed() { return request.auth != null; }
@@ -127,6 +130,28 @@ service cloud.firestore {
     && (d.quran.size()>0 || d.bildung.size()>0 || d.arabisch.size()>0 || d.get('bemerkungen','').size()>0)
     && d.updatedAt is timestamp && d.updatedAt<=request.time;
   }
+  function familyFields(d) {
+   return text(d.mother,150) && text(d.father,150) && (d.mother.size()>0 || d.father.size()>0)
+    && d.phones is list && d.phones.size()>=1 && d.phones.size()<=6
+    && text(d.street,150) && text(d.zip,10) && text(d.city,100)
+    && text(d.signature,200000) && text(d.consent,6000);
+  }
+  function validRegistration(d,rid) {
+   return id(rid) && d.keys().hasAll(['ownerUid','courseId','portal','children','mother','father','phones','street','zip','city','signature','consent','createdAt'])
+    && d.keys().hasOnly(['ownerUid','courseId','portal','children','mother','father','phones','street','zip','city','signature','consent','createdAt'])
+    && id(d.ownerUid) && id(d.courseId) && d.portal is string && d.portal.matches('^[a-f0-9]{64}$')
+    && d.children is list && d.children.size()>=1 && d.children.size()<=10
+    && familyFields(d) && d.street.size()>0 && d.signature.size()>0 && d.createdAt==request.time;
+  }
+  function validFamily(d) {
+   return d.keys().hasAll(['mother','father','phones','street','zip','city','children','signature','consent','signedAt'])
+    && d.keys().hasOnly(['mother','father','phones','street','zip','city','children','signature','consent','signedAt'])
+    && familyFields(d) && d.children is map && d.children.size()<=20 && text(d.signedAt,40);
+  }
+  function validEmergency(d) {
+   return d.keys().hasAll(['ownerUid','courseId','phone','address']) && d.keys().hasOnly(['ownerUid','courseId','phone','address'])
+    && id(d.ownerUid) && id(d.courseId) && text(d.phone,100) && text(d.address,300);
+  }
   function activeChannel(hash) {
    let parent=get(/databases/$(database)/documents/channels/$(hash));
    return signed() && parent.data.active==true
@@ -148,6 +173,10 @@ service cloud.firestore {
     allow read: if configId=='config' && owner(courseId);
     allow create,update: if configId=='config' && ownerAfter(courseId) && validConfig(request.resource.data);
     allow delete: if configId=='config' && owner(courseId) && !existsAfter(/databases/$(database)/documents/courses/$(courseId));
+   }
+   match /families/{familyId} {
+    allow read,delete: if owner(courseId);
+    allow create,update: if id(familyId) && owner(courseId) && validFamily(request.resource.data);
    }
    match /sessions/{day} {
     allow read: if owner(courseId);
@@ -223,6 +252,24 @@ service cloud.firestore {
    allow update: if manages(resource.data.ownerUid) && ownerAfter(resource.data.courseId) && validPortal(request.resource.data,hash)
     && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerUid','courseId']);
    allow delete: if manages(resource.data.ownerUid) && owner(resource.data.courseId);
+   // Emergency data follows the school link: a renewed link starts without entries until the owner copies them.
+   match /emergency/{pupil} {
+    allow get: if manages(resource.data.ownerUid) || activeShared(/databases/$(database)/documents/portals/$(hash));
+    allow list: if manages(resource.data.ownerUid);
+    allow create,update: if id(pupil) && validEmergency(request.resource.data)
+     && request.resource.data.ownerUid==get(/databases/$(database)/documents/portals/$(hash)).data.ownerUid
+     && request.resource.data.courseId==get(/databases/$(database)/documents/portals/$(hash)).data.courseId
+     && owner(request.resource.data.courseId);
+    allow delete: if manages(resource.data.ownerUid);
+   }
+  }
+  // Anyone with the school link may register children, but nobody except the administration can read them back.
+  match /registrations/{rid} {
+   allow create: if validRegistration(request.resource.data,rid)
+    && activeShared(/databases/$(database)/documents/portals/$(request.resource.data.portal))
+    && get(/databases/$(database)/documents/portals/$(request.resource.data.portal)).data.ownerUid==request.resource.data.ownerUid
+    && get(/databases/$(database)/documents/portals/$(request.resource.data.portal)).data.courseId==request.resource.data.courseId;
+   allow read,delete: if manages(resource.data.ownerUid);
   }
   match /{document=**} { allow read,write: if false; }
  }

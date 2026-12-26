@@ -1,11 +1,12 @@
 import {useEffect,useState} from 'react';
-import {BarChart3,BookOpen,Check,ChevronRight,UserRound,Users,X} from 'lucide-react';
-import {ready,saveTeacherMarks,watchPortal,watchSchoolDay,watchSchoolOverview,type Access,type StaffView} from './api';
+import {BarChart3,BookOpen,Check,ChevronRight,UserPlus,UserRound,Users,X} from 'lucide-react';
+import {ready,saveTeacherMarks,sendRegistration,watchPortal,watchSchoolDay,watchSchoolOverview,type Access,type StaffView} from './api';
 import type {Lesson,Portal} from './firebase-data';
 import {classSessionChoices,classSessionDate,courseToday} from './model';
 import {dayStatus,schoolStats,statsDays} from './school-stats';
 import TeacherAttendance from './TeacherAttendance';
 import DatePicker from './DatePicker';
+import RegistrationForm from './RegistrationForm';
 
 // Class link of the chosen class; the school token and the chosen date stay in the URL for "Andere Klasse".
 export const classHash=(course:string,token:string,school:string,date='')=>'#course='+encodeURIComponent(course)+'&group='+encodeURIComponent(token)+'&school='+encodeURIComponent(school)+(date?'&date='+encodeURIComponent(date):'');
@@ -22,7 +23,7 @@ export default function SchoolPortal(){
  const [overview,setOverview]=useState<{lessons:Record<string,Lesson[]>,staff:StaffView|null}|null>(null),[overviewErr,setOverviewErr]=useState('');
  // An explicitly chosen date (also when coming back from a class) is kept while it stays selectable.
  const [chosen,setChosen]=useState(params.get('date')||''),[dayLessons,setDayLessons]=useState<{date:string,lessons:Record<string,Lesson|null>}|null>(null);
- const [teacherDialog,setTeacherDialog]=useState(false),[busy,setBusy]=useState(false),[teacherErr,setTeacherErr]=useState(''),[notice,setNotice]=useState('');
+ const [teacherDialog,setTeacherDialog]=useState(false),[busy,setBusy]=useState(false),[teacherErr,setTeacherErr]=useState(''),[notice,setNotice]=useState(''),[registering,setRegistering]=useState(false);
  useEffect(()=>{
   // The confirmation is shown once; reloading the page does not repeat it.
   if(sent)history.replaceState(null,'',location.pathname+location.search+schoolHash(access.course,access.school!,'',chosen));
@@ -72,6 +73,7 @@ export default function SchoolPortal(){
       {st?.cancelled?<span className="school-class-open">Ausfall</span>:st?.reported?<span className="school-class-count" aria-label={`Gesendet: ${st.present} von ${st.total} anwesend`}>{st.present}/{st.total}</span>:st&&st.total>0&&date<=today?<span className="school-class-open">offen</span>:null}
       <ChevronRight size={18}/>
      </button>;})}</div>}
+     {portal.classes.length>0&&<button type="button" className="btn register-button" onClick={()=>setRegistering(true)}><UserPlus size={18}/>Kind anmelden</button>}
     </section>
     <section className="panel school-stats" aria-labelledby="school-stats-title">
      <div className="panelhead"><h2 id="school-stats-title"><BarChart3 size={18}/>Statistik</h2><small>Letzte {statsDays} Termine</small></div>
@@ -82,6 +84,7 @@ export default function SchoolPortal(){
     </section>
    </div>
    {teacherDialog&&staff&&staffDay&&!staffDay.cancelled&&<TeacherAttendance key={date} staff={staff} date={date} groupId="" dateLabel={dayLabel(date)} busy={busy} error={teacherErr} onClose={()=>{setTeacherErr('');setTeacherDialog(false);}} onSave={async changes=>{setBusy(true);setTeacherErr('');try{await saveTeacherMarks(staff.hash,date,changes);setNotice('Lehrer-Anwesenheit gesendet.');setTeacherDialog(false);return true;}catch(e){setTeacherErr((e as Error).message);return false;}finally{setBusy(false);}}}/>}
+   {registering&&<RegistrationForm school={portal.title} classes={portal.classes} onClose={()=>setRegistering(false)} onSend={(children,family,signature,consent)=>sendRegistration(access,portal,children,family,signature,consent)}/>}
   </>}
  </main></div></div>;
 }
