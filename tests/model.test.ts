@@ -20,3 +20,16 @@ mutate(s,{action:'archive',id});assert.equal(s.sessions[0].roster.length,3);
 const demo=initial(7);mutate(demo,{action:'demo'});assert.equal(demo.students.length,100);assert.throws(()=>mutate(demo,{action:'addStudents',names:'Echte Person'}));mutate(demo,{action:'clearDemo'});assert.equal(demo.students.length,0);
 console.log('Model checks passed: group boundaries, completeness, history, cancellation, demo reset.');
 
+
+// The administration adds a pupil who joined later to a past lesson; class links and future lessons cannot.
+{const t=initial(2);mutate(t,{action:'addStudents',names:'Anna\nBen'});mutate(t,{action:'distribute'});mutate(t,{action:'session',date:'2020-01-04'});mutate(t,{action:'session',date:'2999-01-04'});
+ mutate(t,{action:'addStudents',names:'Neu'});const neu=t.students.find(p=>p.name==='Neu')!;
+ assert.throws(()=>mutate(t,{action:'mark',date:'2020-01-04',id:neu.id,status:'anwesend'}),/Klasse zuteilen/);
+ mutate(t,{action:'assign',id:neu.id,group:t.groups[0].id});
+ assert.throws(()=>mutate(t,{action:'mark',date:'2020-01-04',id:neu.id,status:'anwesend'},t.groups[0]));
+ assert.throws(()=>mutate(t,{action:'mark',date:'2020-01-04',id:neu.id,status:''}));
+ const future=t.sessions.find(d=>d.date==='2999-01-04')!;if(!future.roster.some(p=>p.id===neu.id))assert.throws(()=>mutate(t,{action:'mark',date:'2999-01-04',id:neu.id,status:'anwesend'}));
+ mutate(t,{action:'mark',date:'2020-01-04',id:neu.id,status:'anwesend'});const past=t.sessions.find(d=>d.date==='2020-01-04')!;
+ assert.equal(past.roster.find(p=>p.id===neu.id)?.group,t.groups[0].id);assert.equal(past.marks[neu.id],'anwesend');assert.equal(past.roster.length,3);
+ mutate(t,{action:'mark',date:'2020-01-04',id:neu.id,status:'abwesend'});assert.equal(past.marks[neu.id],'abwesend');assert.equal(past.roster.length,3);
+ console.log('Late pupils can be added to past lessons by the administration.');}

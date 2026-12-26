@@ -215,7 +215,10 @@ export function mutate(s:State,b:any,group?:Group):void {
  case 'restore':find().cancelled='';break;
  case 'deleteSession':{find();s.sessions=s.sessions.filter(d=>d.date!==b.date);break;}
  case 'resetSession':{const d=find();d.marks={};d.reports={};d.cancelled='';break;}
- case 'mark':{const d=find();if(d.cancelled)throw Error('Unterricht fällt aus.');const p=d.roster.find(p=>p.id===b.id);if(!p||!['','anwesend','abwesend','entschuldigt'].includes(b.status))throw Error('Ungültiger Status.');if(b.status===''){delete d.marks[b.id];delete d.reports[p.group];}else d.marks[b.id]=b.status;break;}
+ case 'mark':{const d=find();if(d.cancelled)throw Error('Unterricht fällt aus.');let p=d.roster.find(p=>p.id===b.id);
+  // The administration may add a pupil who joined later to a past lesson; today and future lessons follow the class lists.
+  if(!p&&!group&&(b.status==='anwesend'||b.status==='abwesend')){const x=s.students.find(x=>x.id===b.id&&!isTeacher(x));if(!x?.group||!s.groups.some(g=>g.id===x.group))throw Error('Bitte den Schüler zuerst einer Klasse zuteilen.');if(d.date>=courseToday())throw Error('Heutige und kommende Termine übernehmen die Klassenliste automatisch.');p={...x};d.roster=checkedRoster([...d.roster,p]);}
+  if(!p||!['','anwesend','abwesend','entschuldigt'].includes(b.status))throw Error('Ungültiger Status.');if(b.status===''){delete d.marks[b.id];delete d.reports[p.group];}else d.marks[b.id]=b.status;break;}
  default:throw Error('Unbekannte Aktion.');
  }
 }
