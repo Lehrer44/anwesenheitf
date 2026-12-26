@@ -33,3 +33,11 @@ console.log('Model checks passed: group boundaries, completeness, history, cance
  assert.equal(past.roster.find(p=>p.id===neu.id)?.group,t.groups[0].id);assert.equal(past.marks[neu.id],'anwesend');assert.equal(past.roster.length,3);
  mutate(t,{action:'mark',date:'2020-01-04',id:neu.id,status:'abwesend'});assert.equal(past.marks[neu.id],'abwesend');assert.equal(past.roster.length,3);
  console.log('Late pupils can be added to past lessons by the administration.');}
+
+// Accepted registrations keep their pupil IDs and can be repeated without duplicates.
+{const t=initial(2);const g=t.groups[1].id;
+ mutate(t,{action:'enroll',pupils:[{id:'reg-1-0',name:'Lina Beispiel',group:g},{id:'reg-1-1',name:'Omar Beispiel',group:'missing'}]});
+ mutate(t,{action:'enroll',pupils:[{id:'reg-1-0',name:'Lina Beispiel',group:g}]});
+ assert.deepEqual(t.students.map(p=>[p.id,p.name,p.group]),[['reg-1-0','Lina Beispiel',g],['reg-1-1','Omar Beispiel','']]);
+ assert.throws(()=>mutate(t,{action:'enroll',pupils:[{id:'bad id',name:'X'}]}));assert.throws(()=>mutate(t,{action:'enroll',pupils:[]}));
+ console.log('Registrations enroll pupils once with their IDs.');}

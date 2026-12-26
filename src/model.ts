@@ -165,6 +165,13 @@ export function mutate(s:State,b:any,group?:Group):void {
   const p=s.students.find(p=>p.id===b.id);if(!p||![-1,1].includes(b.direction))throw Error('Ungültige Reihenfolge.');
   const peers=s.students.filter(x=>x.group===p.group);const target=peers[peers.indexOf(p)+b.direction];if(!target)throw Error('Der Schüler steht bereits am Rand seiner Klasse.');
   const a=s.students.indexOf(p),z=s.students.indexOf(target);[s.students[a],s.students[z]]=[s.students[z],s.students[a]];break;}
+ // Accepted registrations: the IDs come with the contact data, so repeating an interrupted acceptance adds nobody twice.
+ case 'enroll':{
+  if(s.demo)throw Error('Bitte zuerst die Beispieldaten entfernen, bevor du echte Namen hinzufügst.');
+  const pupils=(Array.isArray(b.pupils)?b.pupils:[]).map((p:any)=>({id:String(p?.id||''),name:String(p?.name||'').trim(),group:String(p?.group||'')}));
+  if(!pupils.length||pupils.length>200||pupils.some((p:Student)=>!/^[A-Za-z0-9-]{1,128}$/.test(p.id)||!p.name||p.name.length>150))throw Error('Ungültige Anmeldung.');
+  for(const p of pupils)if(!s.students.some(x=>x.id===p.id)){if(s.students.length>=5000)throw Error('Maximal 5.000 Schüler pro Kurs.');s.students.push({id:p.id,name:p.name,group:s.groups.some(g=>g.id===p.group)?p.group:''});}
+  break;}
  case 'renameStudent':{const p=s.students.find(x=>x.id===b.id);const name=String(b.name||'').trim();if(!p||!name||name.length>150)throw Error('Bitte einen gültigen Namen eingeben.');p.name=name;break;}
  case 'archive':{const p=s.students.find(x=>x.id===b.id);if(p){p.archived=!p.archived;}break;}
  case 'deleteStudent':{

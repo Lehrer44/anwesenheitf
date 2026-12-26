@@ -9,6 +9,8 @@ import {ownerAction,ownerRead,watchOwnerCourse} from '../src/firebase-repository
 import {saveCourseLists} from '../src/firebase-course-management.ts';
 import {writeClassBookEntry} from '../src/firebase-classbook.ts';
 import {statsDays} from '../src/school-stats.ts';
+import {submitRegistration,saveFamily,familyFromRegistration,registrationPupils,removePupilContacts,moveEmergency,readEmergency,deleteRegistration} from '../src/firebase-contacts.ts';
+import {emptyFamily,signaturePrefix,type Registration} from '../src/registration.ts';
 
 let env:RulesTestEnvironment,ownerDb:Firestore,otherDb:Firestore,groupDb:Firestore,publicDb:Firestore;
 let firstHash:string,secondHash:string,student:string,secondStudent:string;
@@ -519,4 +521,57 @@ test('the school overview reads only the latest lessons and teacher days through
  const days=await assertSucceeds(getDocs(recent('staff',staff,'days')));assert.equal(days.size,10);assert.equal(days.docs[0].id,'2026-01-22');
  await assertFails(getDocs(query(collection(publicDb,'channels',hash,'lessons'),where('date','<=',today),orderBy('date','desc'),limit(statsDays))));
  await saveCourseLists(ownerDb,'owner',[{id,title:s.title}],[]);
+});
+
+test('registrations are write-only for the school link; contacts stay with the owner, teachers get one emergency entry',async()=>{
+ const id='contacts-course',s=initial(2);const batch=writeBatch(ownerDb);for(const [path,value] of await documentsFor(s,id,'owner',0))batch.set(doc(ownerDb,path),value);await batch.commit();
+ const portalHash=await tokenHash(s.school!.portal),portal={hash:portalHash,ownerUid:'owner',courseId:id};
+ const family={...emptyFamily(),mother:'Amal',phones:[{label:'Mutter',number:'0171 1234567'}],street:'Hauptstr. 1',zip:'12345',city:'Berlin'};
+ const children=[{first:'Lina',last:'Beispiel',gender:'w' as const,birthday:'2016-03-02',group:s.groups[0].id},{first:'Omar',last:'Beispiel',gender:'m' as const,birthday:'2018-05-01',group:s.groups[1].id}];
+ const signature=signaturePrefix+'AAAA';
+ // The school link may send, but neither read, list, change nor delete registrations.
+ const rid=await assertSucceeds(submitRegistration(groupDb,portal,children,family,signature,'Einwilligung'));
+ await assertFails(getDoc(doc(groupDb,'registrations',rid)));await assertFails(getDocs(collection(groupDb,'registrations')));
+ await assertFails(updateDoc(doc(groupDb,'registrations',rid),{city:'X'}));await assertFails(deleteDoc(doc(groupDb,'registrations',rid)));
+ await assertFails(setDoc(doc(groupDb,'registrations',rid),{city:'X'}));
+ // Without a valid school link, without signature or for a foreign owner nothing is accepted.
+ await assertFails(submitRegistration(publicDb,portal,children,family,signature,'x'));
+ await assertFails(submitRegistration(groupDb,{...portal,hash:'0'.repeat(64)},children,family,signature,'x'));
+ await assertFails(submitRegistration(groupDb,{...portal,ownerUid:'other-owner'},children,family,signature,'x'));
+ await assertFails(submitRegistration(groupDb,portal,children,family,'','x'));
+ await assertFails(submitRegistration(groupDb,portal,[],family,signature,'x'));
+ await assertFails(setDoc(doc(groupDb,'registrations','extra'),{ownerUid:'owner',courseId:id,portal:portalHash,children,...family,signature,consent:'',createdAt:serverTimestamp(),admin:true}));
+ // The owner reads its registrations; other owners do not.
+ const listed=await getDocs(query(collection(ownerDb,'registrations'),where('ownerUid','==','owner'),where('courseId','==',id)));assert.equal(listed.size,1);
+ await assertFails(getDoc(doc(otherDb,'registrations',rid)));await assertFails(getDocs(query(collection(otherDb,'registrations'),where('ownerUid','==','owner'))));
+ // Accepting: contacts and emergency entries first, then the pupils, then the registration is removed.
+ const reg={...listed.docs[0].data(),id:rid,createdAt:new Date().toISOString()} as Registration;
+ await assertSucceeds(saveFamily(ownerDb,id,portal,familyFromRegistration(reg)));
+ await assertSucceeds(ownerAction(ownerDb,'owner',{action:'enroll',pupils:registrationPupils(reg)},id));
+ await assertSucceeds(ownerAction(ownerDb,'owner',{action:'enroll',pupils:registrationPupils(reg)},id));
+ await assertSucceeds(deleteRegistration(ownerDb,rid));
+ const loaded=await ownerRead(ownerDb,id);assert.deepEqual(loaded.state.students.map(p=>[p.name,p.group]),[['Lina Beispiel',s.groups[0].id],['Omar Beispiel',s.groups[1].id]]);
+ assert.ok(!JSON.stringify(loaded.docs.get('courses/'+id+'/private/config')).includes('0171'));
+ // Families: owner only. Teachers get exactly one phone number and the address.
+ await assertFails(getDoc(doc(groupDb,'courses',id,'families',rid)));await assertFails(getDoc(doc(otherDb,'courses',id,'families',rid)));
+ assert.equal((await getDoc(doc(ownerDb,'courses',id,'families',rid))).data()!.children[rid+'-1'].first,'Omar');
+ assert.deepEqual(await readEmergency(groupDb,portalHash,rid+'-0'),{phone:'Mutter: 0171 1234567',address:'Hauptstr. 1, 12345 Berlin'});
+ await assertFails(getDoc(doc(publicDb,'portals',portalHash,'emergency',rid+'-0')));await assertFails(getDocs(collection(groupDb,'portals',portalHash,'emergency')));
+ await assertFails(setDoc(doc(groupDb,'portals',portalHash,'emergency',rid+'-0'),{ownerUid:'owner',courseId:id,phone:'x',address:'y'}));
+ {const {id:_drop,...plain}=familyFromRegistration(reg);await assertFails(setDoc(doc(otherDb,'courses',id,'families','foreign'),plain));await assertFails(setDoc(doc(groupDb,'courses',id,'families','foreign'),plain));}
+ // A renewed school link gets the emergency entries copied; the old link loses them.
+ const families=[{...familyFromRegistration(reg)}];
+ await ownerAction(ownerDb,'owner',{action:'rotateSchool'},id);const renewed=await tokenHash((await ownerRead(ownerDb,id)).state.school!.portal);
+ await assertSucceeds(moveEmergency(ownerDb,portalHash,{...portal,hash:renewed},families));
+ assert.equal((await readEmergency(groupDb,renewed,rid+'-1'))?.address,'Hauptstr. 1, 12345 Berlin');await assertFails(readEmergency(groupDb,portalHash,rid+'-1'));
+ // Deleting a pupil removes its contacts; the family goes with the last child.
+ await assertSucceeds(removePupilContacts(ownerDb,id,renewed,families,rid+'-0'));
+ assert.deepEqual(Object.keys((await getDoc(doc(ownerDb,'courses',id,'families',rid))).data()!.children),[rid+'-1']);assert.equal(await readEmergency(groupDb,renewed,rid+'-0'),null);
+ await assertSucceeds(removePupilContacts(ownerDb,id,renewed,[{...families[0],children:{[rid+'-1']:families[0].children[rid+'-1']}}],rid+'-1'));
+ assert.equal((await getDoc(doc(ownerDb,'courses',id,'families',rid))).exists(),false);
+ // Deleting the whole list also removes remaining contact data.
+ await saveFamily(ownerDb,id,{...portal,hash:renewed},{...familyFromRegistration(reg),id:'late-family'});
+ await saveCourseLists(ownerDb,'owner',[{id,title:loaded.state.title}],[]);
+ await env.withSecurityRulesDisabled(async ctx=>{const db=ctx.firestore() as unknown as Firestore;
+  assert.equal((await getDocs(collection(db,'courses',id,'families'))).size,0);assert.equal((await getDocs(collection(db,'portals',renewed,'emergency'))).size,0);});
 });
