@@ -17,7 +17,7 @@ service cloud.firestore {
   //   quran, bildung, arabisch, optional bemerkungen (<=2000 each, at least one), updatedAt:timestamp.
   // registrations/{id}: written once through an active school link, read and removed only by the administration.
   // courses/{id}/families/{id}: contact data of a family (parents, phones, address, children, signature). Owner only.
-  // portals/{hash}/emergency/{pupil}: one phone number and the address; school link holders may get single entries.
+  // portals/{hash}/emergency/{pupil}: the phone numbers (one per line) and the address; school link holders may get single entries.
   // Groups can only replace their own complete marks + server timestamp.
   // A channel path is a bearer credential, just like the existing secret link.
   function signed() { return request.auth != null; }
@@ -150,7 +150,7 @@ service cloud.firestore {
   }
   function validEmergency(d) {
    return d.keys().hasAll(['ownerUid','courseId','phone','address']) && d.keys().hasOnly(['ownerUid','courseId','phone','address'])
-    && id(d.ownerUid) && id(d.courseId) && text(d.phone,100) && text(d.address,300);
+    && id(d.ownerUid) && id(d.courseId) && text(d.phone,600) && text(d.address,300);
   }
   function activeChannel(hash) {
    let parent=get(/databases/$(database)/documents/channels/$(hash));

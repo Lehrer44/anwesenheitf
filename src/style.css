@@ -644,3 +644,15 @@
 @media(max-width:360px){.top-tab{padding:0 7px;font-size:14px}}
 /* Three header tabs on phones: text only */
 @media(max-width:520px){.top-tabs{gap:2px}.top-tab{padding:0 9px!important;font-size:15px!important;gap:5px}.top-tab svg{display:none!important}.header-actions .live{display:none}}
+/* Birthday as three lists, Berlin address suggestions, age behind names */
+.date-select{border:0;padding:0;margin:10px 0 0;min-width:0}.date-select legend{font-size:14px;color:#56705f;padding:0;margin-bottom:6px}
+.date-select-row{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr) minmax(0,1fr);gap:8px}.date-select-row select{width:100%;min-width:0;margin:0!important;font-size:16px}
+.registration-age{margin:8px 0 10px!important;font-size:15px;color:#56705f;text-align:left!important}.registration-age strong{color:#1f3a30;font-size:16px}
+.address-input{position:relative}.address-note{display:block;margin:-4px 0 8px;font-size:13px;color:#6b7f76}
+.address-list{list-style:none;margin:-6px 0 10px;padding:4px;border:1px solid #9fb8ab;border-radius:10px;background:#fff;box-shadow:0 8px 20px rgba(31,58,48,.15);max-height:290px;overflow:auto}
+.address-list button{display:flex;width:100%;gap:10px;align-items:flex-start;text-align:left;border:0;background:transparent;padding:10px 8px;border-radius:8px;font:inherit;color:inherit;cursor:pointer;min-height:44px}
+.address-list li[aria-selected="true"] button,.address-list button:hover{background:#e8f2ec}.address-list svg{flex-shrink:0;margin-top:3px;color:#286b54}
+.address-list span{display:flex;flex-direction:column;min-width:0}.address-list strong{font-size:16px}.address-list small{color:#6b7f76;font-size:13px}
+.name-age{font-weight:400;color:#56705f;white-space:nowrap}
+.emergency-call span{overflow-wrap:anywhere}
+.registration-age{display:block!important;padding:0!important}

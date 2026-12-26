@@ -1,5 +1,6 @@
 import {sessionDates} from './calendar.ts';
-export type Student={id:string,name:string,group:string,archived?:boolean,teacherId?:string,teacherRole?:'L1'|'L2'};
+export type Student={id:string,name:string,group:string,birthday?:string,archived?:boolean,teacherId?:string,teacherRole?:'L1'|'L2'};
+export const birthdayOf=(v:unknown)=>typeof v==='string'&&/^(19|20)\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)?v:'';
 export type Teacher={id:string,name:string};
 export type Group={id:string,name:string,leader:string,leaderId?:string,helperId?:string,leaderNeedsSelection?:boolean,token?:string,lehrer?:{l1:Teacher|null,l2:Teacher|null}};
 export type Status='anwesend'|'abwesend'|'entschuldigt';
@@ -168,9 +169,16 @@ export function mutate(s:State,b:any,group?:Group):void {
  // Accepted registrations: the IDs come with the contact data, so repeating an interrupted acceptance adds nobody twice.
  case 'enroll':{
   if(s.demo)throw Error('Bitte zuerst die Beispieldaten entfernen, bevor du echte Namen hinzufügst.');
-  const pupils=(Array.isArray(b.pupils)?b.pupils:[]).map((p:any)=>({id:String(p?.id||''),name:String(p?.name||'').trim(),group:String(p?.group||'')}));
+  const pupils=(Array.isArray(b.pupils)?b.pupils:[]).map((p:any)=>({id:String(p?.id||''),name:String(p?.name||'').trim(),group:String(p?.group||''),birthday:birthdayOf(p?.birthday)}));
   if(!pupils.length||pupils.length>200||pupils.some((p:Student)=>!/^[A-Za-z0-9-]{1,128}$/.test(p.id)||!p.name||p.name.length>150))throw Error('Ungültige Anmeldung.');
-  for(const p of pupils)if(!s.students.some(x=>x.id===p.id)){if(s.students.length>=5000)throw Error('Maximal 5.000 Schüler pro Kurs.');s.students.push({id:p.id,name:p.name,group:s.groups.some(g=>g.id===p.group)?p.group:''});}
+  for(const p of pupils)if(!s.students.some(x=>x.id===p.id)){if(s.students.length>=5000)throw Error('Maximal 5.000 Schüler pro Kurs.');s.students.push({id:p.id,name:p.name,group:s.groups.some(g=>g.id===p.group)?p.group:'',...(p.birthday?{birthday:p.birthday}:{})});}
+  break;}
+ // Name and birthday come from the contact data; the birthday is kept for the age shown behind the name.
+ case 'details':{
+  const list=Array.isArray(b.pupils)?b.pupils:[];if(list.length>5000)throw Error('Zu viele Einträge.');
+  for(const x of list){const p=s.students.find(y=>y.id===x?.id);if(!p)continue;
+   if(x.name!==undefined){const name=String(x.name||'').trim();if(!name||name.length>150)throw Error('Bitte einen gültigen Namen eingeben.');p.name=name;}
+   if(x.birthday!==undefined){const day=birthdayOf(x.birthday);if(day)p.birthday=day;else delete p.birthday;}}
   break;}
  case 'renameStudent':{const p=s.students.find(x=>x.id===b.id);const name=String(b.name||'').trim();if(!p||!name||name.length>150)throw Error('Bitte einen gültigen Namen eingeben.');p.name=name;break;}
  case 'archive':{const p=s.students.find(x=>x.id===b.id);if(p){p.archived=!p.archived;}break;}
