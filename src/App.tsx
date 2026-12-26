@@ -190,7 +190,7 @@ export default function Home(){
  {!groupMode&&contactFor&&s&&(()=>{const p=s.students.find(x=>x.id===contactFor);if(!p)return null;const family=contacts?.families.find(f=>contactFor in f.children)||null;
   return <ContactEditor key={contactFor+(family?.id||'')} student={p} family={family} today={today()} siblings={family?Object.keys(family.children).filter(id=>id!==p.id).map(id=>s.students.find(x=>x.id===id)?.name||'').filter(Boolean):[]} onClose={()=>setContactFor('')} onSave={(f,name)=>saveContact(p.id,f,name)}/>;})()}
  {emergency&&<div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)setEmergency(null);}}><section className="modal emergency-modal" role="dialog" aria-modal="true" aria-labelledby="emergency-title"><button className="close" onClick={()=>setEmergency(null)} aria-label="Dialog schließen"><X/></button>
-  <h2 id="emergency-title">Notfallkontakt</h2><h3 dir="auto">{emergency.name}</h3>
+  <h2 id="emergency-title" dir="auto">{emergency.name}</h2>
   {emergency.value===undefined?<p className="hint">Wird geladen …</p>:emergency.error?<p className="form-error" role="alert">{emergency.error}</p>:!emergency.value||(!emergency.value.phone&&!emergency.value.address)?<p className="hint">Für dieses Kind sind keine Kontaktdaten hinterlegt. Bitte die Schulverwaltung fragen.</p>:<div className="emergency-facts">
    {emergencyPhones(emergency.value).map(line=><a key={line} className="btn primary emergency-call" href={telLink(line)}><Phone size={18}/><span dir="auto">{line}</span></a>)}
    {emergency.value.address&&<p className="emergency-address"><MapPin size={18}/><span dir="auto">{emergency.value.address}</span></p>}
