@@ -1,6 +1,8 @@
 import {useState} from 'react';
 import {Check,Plus,Trash2,X} from 'lucide-react';
 import SignaturePad from './SignaturePad';
+import AddressInput from './AddressInput';
+import DateSelect from './DateSelect';
 import {ageLabel,consentText,emptyChild,emptyFamily,maxChildren,maxPhones,registrationProblem,type ChildInput,type FamilyInput} from './registration';
 import {courseToday} from './model';
 // Teachers register one or more children of a family in one step; parents sign the consent on the phone.
@@ -31,7 +33,7 @@ export default function RegistrationForm({school,classes,onSend,onClose}:{school
      <div className="registration-pair"><label>Vorname<input required maxLength={80} dir="auto" autoComplete="off" value={c.first} onChange={e=>setChild(i,{first:e.target.value})}/></label><label>Nachname<input required maxLength={80} dir="auto" autoComplete="off" value={c.last} onChange={e=>setChild(i,{last:e.target.value})}/></label></div>
      <div className="registration-label" id={`gender-${i}`}>Geschlecht</div>
      <div className="segmented" role="radiogroup" aria-labelledby={`gender-${i}`}>{([['m','männlich'],['w','weiblich']] as const).map(([v,label])=><button type="button" key={v} role="radio" aria-checked={c.gender===v} className={c.gender===v?'active':''} onClick={()=>setChild(i,{gender:v})}>{label}</button>)}</div>
-     <div className="registration-pair"><label>Geburtstag<input type="date" required max={today} value={c.birthday} onChange={e=>setChild(i,{birthday:e.target.value})}/></label><div className="registration-age" aria-live="polite"><span>Alter</span><strong>{ageLabel(c.birthday,today)||'–'}</strong></div></div>
+     <DateSelect label="Geburtstag" value={c.birthday} newestYear={Number(today.slice(0,4))} onChange={v=>setChild(i,{birthday:v})}/><p className="registration-age" aria-live="polite">Alter: <strong>{ageLabel(c.birthday,today)||'–'}</strong></p>
      <label>Klasse<select required value={c.group} onChange={e=>setChild(i,{group:e.target.value})}><option value="">Bitte wählen</option>{classes.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
     </div>)}
     {children.length<maxChildren&&<button type="button" className="btn add-row" onClick={()=>setChildren(list=>[...list,emptyChild(list[list.length-1]?.group)])}><Plus size={17}/>Weiteres Kind hinzufügen</button>}
@@ -44,7 +46,7 @@ export default function RegistrationForm({school,classes,onSend,onClose}:{school
     {family.phones.length<maxPhones&&<button type="button" className="btn add-row" onClick={()=>setFamily(f=>({...f,phones:[...f.phones,{label:'',number:''}]}))}><Plus size={17}/>Weitere Telefonnummer</button>}
    </fieldset>
    <fieldset className="registration-section" disabled={busy}><legend>Adresse</legend>
-    <label>Straße und Hausnummer<input maxLength={150} dir="auto" autoComplete="off" value={family.street} onChange={e=>setFamily({...family,street:e.target.value})}/></label>
+    <AddressInput value={family.street} disabled={busy} onChange={v=>setFamily(f=>({...f,street:v}))} onPick={a=>setFamily(f=>({...f,street:a.street,zip:a.zip||f.zip,city:a.city}))}/>
     <div className="registration-pair zip-city"><label>PLZ<input inputMode="numeric" maxLength={5} autoComplete="off" value={family.zip} onChange={e=>setFamily({...family,zip:e.target.value.replace(/\D/g,'')})}/></label><label>Ort<input maxLength={100} dir="auto" autoComplete="off" value={family.city} onChange={e=>setFamily({...family,city:e.target.value})}/></label></div>
    </fieldset>
    <fieldset className="registration-section" disabled={busy}><legend>Einwilligung der Eltern</legend>

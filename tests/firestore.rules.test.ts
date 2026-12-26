@@ -558,6 +558,8 @@ test('registrations are write-only for the school link; contacts stay with the o
  assert.deepEqual(await readEmergency(groupDb,portalHash,rid+'-0'),{phone:'Mutter: 0171 1234567',address:'Hauptstr. 1, 12345 Berlin'});
  await assertFails(getDoc(doc(publicDb,'portals',portalHash,'emergency',rid+'-0')));await assertFails(getDocs(collection(groupDb,'portals',portalHash,'emergency')));
  await assertFails(setDoc(doc(groupDb,'portals',portalHash,'emergency',rid+'-0'),{ownerUid:'owner',courseId:id,phone:'x',address:'y'}));
+ await assertFails(setDoc(doc(ownerDb,'portals',portalHash,'emergency',rid+'-9'),{ownerUid:'owner',courseId:id,phone:'x'.repeat(601),address:'y'}));
+ await assertSucceeds(setDoc(doc(ownerDb,'portals',portalHash,'emergency',rid+'-9'),{ownerUid:'owner',courseId:id,phone:'Mutter: 0171 1234567\nVater: 0160 7654321',address:'y'}));
  {const {id:_drop,...plain}=familyFromRegistration(reg);await assertFails(setDoc(doc(otherDb,'courses',id,'families','foreign'),plain));await assertFails(setDoc(doc(groupDb,'courses',id,'families','foreign'),plain));}
  // A renewed school link gets the emergency entries copied; the old link loses them.
  const families=[{...familyFromRegistration(reg)}];

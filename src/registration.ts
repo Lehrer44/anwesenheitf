@@ -8,17 +8,22 @@ export type Registration=FamilyInput&{id:string,children:ChildInput[],signature:
 export type Child={first:string,last:string,gender:Gender|'',birthday:string};
 // courses/{id}/families/{id}: contact data of one family; children are keyed by pupil ID.
 export type Family=FamilyInput&{id:string,children:Record<string,Child>,signature:string,consent:string,signedAt:string};
-// portals/{hash}/emergency/{pupil}: the only contact data teachers can read (one phone number and the address).
+// portals/{hash}/emergency/{pupil}: the only contact data teachers can read (all phone numbers, one per line, and the address).
 export type Emergency={phone:string,address:string};
-export const maxChildren=10,maxPhones=6,signaturePrefix='data:image/png;base64,';
+export const maxChildren=10,maxPhones=6,minAge=5,signaturePrefix='data:image/png;base64,';
 export const genderLabel={m:'männlich',w:'weiblich'} as const;
 export const emptyChild=(group=''):ChildInput=>({first:'',last:'',gender:'',birthday:'',group});
-export const emptyFamily=():FamilyInput=>({mother:'',father:'',phones:[{label:'Mutter',number:''},{label:'Vater',number:''}],street:'',zip:'',city:''});
+export const emptyFamily=():FamilyInput=>({mother:'',father:'',phones:[{label:'Mutter',number:''},{label:'Vater',number:''}],street:'',zip:'',city:'Berlin'});
 export const fullName=(c:{first:string,last:string})=>[c.first.trim(),c.last.trim()].filter(Boolean).join(' ');
 // Existing pupils only have one name field: the first word becomes the first name.
 export function splitName(name:string){const parts=name.trim().split(/\s+/);return {first:parts[0]||'',last:parts.slice(1).join(' ')};}
+export const daysInMonth=(year:number,month:number)=>new Date(year,month,0).getDate();
+export function validDate(v:string){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
+ const [y,m,d]=v.split('-').map(Number);return y>=1900&&m>=1&&m<=12&&d>=1&&d<=daysInMonth(y,m);
+}
 export function age(birthday:string,today:string){
- if(!/^\d{4}-\d{2}-\d{2}$/.test(birthday)||birthday>today)return null;
+ if(!validDate(birthday)||birthday>today)return null;
  const [y,m,d]=birthday.split('-').map(Number),[ty,tm,td]=today.split('-').map(Number);
  return ty-y-(tm<m||(tm===m&&td<d)?1:0);
 }
@@ -50,8 +55,10 @@ export function childProblem(c:Child,today:string,index=0){
  const who=index>=0?`Kind ${index+1}: `:'';
  if(!c.first.trim()||!c.last.trim())return who+'Bitte Vor- und Nachnamen eingeben.';
  if(!c.gender)return who+'Bitte das Geschlecht wählen.';
+ if(!validDate(c.birthday))return who+'Bitte den Geburtstag vollständig auswählen (Tag, Monat und Jahr).';
  const a=age(c.birthday,today);
- if(a===null||a>30)return who+'Bitte einen gültigen Geburtstag eingeben.';
+ if(a===null)return who+'Der Geburtstag liegt in der Zukunft. Bitte das Jahr prüfen.';
+ if(a<minAge)return who+`Eine Anmeldung ist erst ab ${minAge} Jahren möglich (jetzt ${ageLabel(c.birthday,today)}). Bitte das Geburtsjahr prüfen.`;
  return '';
 }
 export function registrationProblem(children:ChildInput[],family:FamilyInput,signature:string,today:string,groups:string[]){
@@ -66,8 +73,9 @@ export function registrationProblem(children:ChildInput[],family:FamilyInput,sig
 export function cleanFamily(f:FamilyInput):FamilyInput{
  return {mother:clip(f.mother,150),father:clip(f.father,150),phones:usedPhones(f.phones).slice(0,maxPhones),street:clip(f.street,150),zip:clip(f.zip,10),city:clip(f.city,100)};
 }
-export const cleanChild=(c:Child):Child=>({first:clip(c.first,80),last:clip(c.last,80),gender:c.gender==='m'||c.gender==='w'?c.gender:'',birthday:/^\d{4}-\d{2}-\d{2}$/.test(c.birthday)?c.birthday:''});
-export const emergencyOf=(f:FamilyInput):Emergency=>{const p=usedPhones(f.phones)[0];return {phone:p?(p.label?p.label+': ':'')+p.number:'',address:[f.street.trim(),[f.zip.trim(),f.city.trim()].filter(Boolean).join(' ')].filter(Boolean).join(', ')};};
+export const cleanChild=(c:Child):Child=>({first:clip(c.first,80),last:clip(c.last,80),gender:c.gender==='m'||c.gender==='w'?c.gender:'',birthday:validDate(c.birthday)?c.birthday:''});
+export const emergencyOf=(f:FamilyInput):Emergency=>({phone:usedPhones(f.phones).slice(0,maxPhones).map(p=>(p.label?p.label+': ':'')+p.number).join('\n'),address:[f.street.trim(),[f.zip.trim(),f.city.trim()].filter(Boolean).join(' ')].filter(Boolean).join(', ')});
+export const emergencyPhones=(e:Emergency)=>e.phone.split('\n').map(x=>x.trim()).filter(Boolean);
 export const telLink=(phone:string)=>'tel:'+phone.replace(/^[^:]*:\s*/,'').replace(/[^+0-9]/g,'');
 // The text parents sign; it is stored with each registration as signed.
 export function consentText(school:string){
@@ -75,8 +83,9 @@ export function consentText(school:string){
  return [
   `Einwilligung in die Speicherung der Anmeldedaten – ${name}`,
   'Wir speichern die oben angegebenen Daten: Namen, Geschlecht und Geburtstag der Kinder, Namen der Eltern, Telefonnummern und Adresse. Wir nutzen sie, um die Kinder an unserer Schule zu verwalten (Anmeldung, Klasse, Anwesenheit) und um im Notfall die Eltern zu erreichen.',
-  'Wir verwenden die Daten nur für diese Zwecke. Wir geben sie nicht an Dritte weiter, nutzen sie nicht für Werbung und missbrauchen sie nicht. Alle Daten sieht nur die Schulverwaltung. Lehrkräfte sehen für Notfälle nur eine Telefonnummer und die Adresse.',
+  'Wir verwenden die Daten nur für diese Zwecke. Wir geben sie nicht an Dritte weiter, nutzen sie nicht für Werbung und missbrauchen sie nicht. Alle Daten sieht nur die Schulverwaltung. Lehrkräfte sehen für Notfälle nur die Telefonnummern und die Adresse.',
   'Die Daten werden verschlüsselt bei Google Firebase gespeichert, auf Servern in Frankfurt am Main (Deutschland, Europäische Union).',
+  'Damit die Adresse richtig geschrieben wird, schlägt das Formular beim Tippen Berliner Adressen vor. Dafür wird nur der eingetippte Teil der Adresse an den Kartendienst Photon (komoot, Deutschland) gesendet, ohne Namen.',
   'Verlässt ein Kind die Schule, werden seine Daten gelöscht.',
   'Mit meiner Unterschrift bin ich damit einverstanden, dass diese Daten gespeichert und im Notfall genutzt werden. Ich kann die Einwilligung jederzeit bei der Schulverwaltung widerrufen; die Daten werden dann gelöscht.',
  ].join('\n\n');

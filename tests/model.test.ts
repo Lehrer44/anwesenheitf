@@ -36,7 +36,11 @@ console.log('Model checks passed: group boundaries, completeness, history, cance
 
 // Accepted registrations keep their pupil IDs and can be repeated without duplicates.
 {const t=initial(2);const g=t.groups[1].id;
- mutate(t,{action:'enroll',pupils:[{id:'reg-1-0',name:'Lina Beispiel',group:g},{id:'reg-1-1',name:'Omar Beispiel',group:'missing'}]});
+ mutate(t,{action:'enroll',pupils:[{id:'reg-1-0',name:'Lina Beispiel',group:g,birthday:'2016-03-02'},{id:'reg-1-1',name:'Omar Beispiel',group:'missing',birthday:'bad'}]});
+assert.equal(t.students.find(p=>p.id==='reg-1-0')!.birthday,'2016-03-02');assert.equal(t.students.find(p=>p.id==='reg-1-1')!.birthday,undefined);
+mutate(t,{action:'details',pupils:[{id:'reg-1-1',name:'Omar B.',birthday:'2018-09-15'},{id:'reg-1-0',birthday:''},{id:'nobody',birthday:'2010-01-01'}]});
+assert.equal(t.students.find(p=>p.id==='reg-1-1')!.name,'Omar B.');assert.equal(t.students.find(p=>p.id==='reg-1-1')!.birthday,'2018-09-15');assert.equal(t.students.find(p=>p.id==='reg-1-0')!.birthday,undefined);
+mutate(t,{action:'details',pupils:[{id:'reg-1-1',name:'Omar Beispiel'}]});
  mutate(t,{action:'enroll',pupils:[{id:'reg-1-0',name:'Lina Beispiel',group:g}]});
  assert.deepEqual(t.students.map(p=>[p.id,p.name,p.group]),[['reg-1-0','Lina Beispiel',g],['reg-1-1','Omar Beispiel','']]);
  assert.throws(()=>mutate(t,{action:'enroll',pupils:[{id:'bad id',name:'X'}]}));assert.throws(()=>mutate(t,{action:'enroll',pupils:[]}));

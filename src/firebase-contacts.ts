@@ -34,7 +34,7 @@ export async function saveFamily(db:Firestore,course:string,portal:PortalRef|nul
  await batch.commit();
 }
 // Accepting writes the contacts first under IDs derived from the registration, so a repeated attempt is harmless.
-export const registrationPupils=(r:Registration,groups:Record<number,string>={})=>r.children.map((c,i)=>({id:r.id+'-'+i,name:fullName(c),group:groups[i]??c.group}));
+export const registrationPupils=(r:Registration,groups:Record<number,string>={})=>r.children.map((c,i)=>({id:r.id+'-'+i,name:fullName(c),group:groups[i]??c.group,birthday:c.birthday}));
 export function familyFromRegistration(r:Registration):Family{
  return {id:r.id,...cleanFamily(r),children:Object.fromEntries(r.children.map((c,i)=>[r.id+'-'+i,cleanChild(c)])),signature:r.signature,consent:r.consent,signedAt:r.createdAt};
 }
