@@ -541,6 +541,9 @@ test('registrations are write-only for the school link; contacts stay with the o
  await assertFails(submitRegistration(groupDb,portal,children,family,'','x'));
  await assertFails(submitRegistration(groupDb,portal,[],family,signature,'x'));
  await assertFails(setDoc(doc(groupDb,'registrations','extra'),{ownerUid:'owner',courseId:id,portal:portalHash,children,...family,signature,consent:'',createdAt:serverTimestamp(),admin:true}));
+ // Registrations still need a parent's name and a phone number.
+ await assertFails(setDoc(doc(groupDb,'registrations','nophone'),{ownerUid:'owner',courseId:id,portal:portalHash,children,...family,phones:[],signature,consent:'',createdAt:serverTimestamp()}));
+ await assertFails(setDoc(doc(groupDb,'registrations','noparent'),{ownerUid:'owner',courseId:id,portal:portalHash,children,...family,mother:'',father:'',signature,consent:'',createdAt:serverTimestamp()}));
  // The owner reads its registrations; other owners do not.
  const listed=await getDocs(query(collection(ownerDb,'registrations'),where('ownerUid','==','owner'),where('courseId','==',id)));assert.equal(listed.size,1);
  await assertFails(getDoc(doc(otherDb,'registrations',rid)));await assertFails(getDocs(query(collection(otherDb,'registrations'),where('ownerUid','==','owner'))));
@@ -564,7 +567,9 @@ test('registrations are write-only for the school link; contacts stay with the o
  await assertSucceeds(setDoc(doc(ownerDb,'portals',portalHash,'emergency',rid+'-9'),{ownerUid:'owner',courseId:id,phone:'x',address:'y',siblings:[{name:'Omar',group:'Klasse 2',birthday:'2018-09-15'}]}));
  await assertFails(setDoc(doc(ownerDb,'portals',portalHash,'emergency',rid+'-9'),{ownerUid:'owner',courseId:id,phone:'x',address:'y',siblings:'Omar'}));
  await assertFails(setDoc(doc(ownerDb,'portals',portalHash,'emergency',rid+'-9'),{ownerUid:'owner',courseId:id,phone:'x',address:'y',extra:1}));
- {const {id:_drop,...plain}=familyFromRegistration(reg);await assertFails(setDoc(doc(otherDb,'courses',id,'families','foreign'),plain));await assertFails(setDoc(doc(groupDb,'courses',id,'families','foreign'),plain));}
+ {const {id:_drop,...plain}=familyFromRegistration(reg);
+  // The administration may save a family without parents and phones (completed later).
+  await assertSucceeds(setDoc(doc(ownerDb,'courses',id,'families','partial'),{...plain,mother:'',father:'',phones:[],street:'',zip:'',city:''}));await assertFails(setDoc(doc(otherDb,'courses',id,'families','foreign'),plain));await assertFails(setDoc(doc(groupDb,'courses',id,'families','foreign'),plain));}
  // A renewed school link gets the emergency entries copied; the old link loses them.
  const families=[{...familyFromRegistration(reg)}];
  await ownerAction(ownerDb,'owner',{action:'rotateSchool'},id);const renewed=await tokenHash((await ownerRead(ownerDb,id)).state.school!.portal);

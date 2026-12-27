@@ -45,11 +45,9 @@ export function familyProblem(f:FamilyInput){
  if(!f.city.trim())return 'Bitte den Ort eingeben.';
  return '';
 }
-// The administration may complete existing pupils step by step: names and a phone number suffice.
+// The administration completes existing pupils step by step: every field may stay empty; only what is entered is checked.
 export function contactProblem(f:FamilyInput){
- if(!f.mother.trim()&&!f.father.trim())return 'Bitte mindestens einen Namen der Eltern eingeben.';
  const phones=usedPhones(f.phones);
- if(!phones.length)return 'Bitte mindestens eine Telefonnummer eingeben.';
  if(phones.some(p=>!/^[+0-9 ()/-]+$/.test(p.number)||phoneDigits(p.number)<6))return 'Bitte die Telefonnummern prüfen (nur Ziffern, Leerzeichen, +, -, /).';
  if(f.zip.trim()&&!/^\d{5}$/.test(f.zip.trim()))return 'Bitte eine fünfstellige Postleitzahl eingeben.';
  return '';

@@ -21,7 +21,7 @@ export default function ContactEditor({student,family,families,pupils,today,onSa
  function addPicked(){setSiblings(list=>[...list,...picked.filter(id=>!list.includes(id))]);setPicked([]);setPicking(false);setQuery('');}
  async function save(e:React.FormEvent){
   e.preventDefault();
-  const problem=(child.first.trim()&&child.last.trim()?'':'Bitte Vor- und Nachnamen eingeben.')||(child.birthday&&!validDate(child.birthday)?'Bitte den Geburtstag vollständig auswählen (Tag, Monat und Jahr).':'')||contactProblem(data);
+  const problem=(child.first.trim()||child.last.trim()?'':'Bitte einen Namen eingeben.')||(child.birthday&&!validDate(child.birthday)?'Bitte den Geburtstag vollständig auswählen (Tag, Monat und Jahr).':'')||contactProblem(data);
   if(problem){setErr(problem);return;}
   const added=siblings.filter(id=>!initialSiblings.includes(id)),replaced=added.filter(own);
   if(replaced.length&&!confirm(`${replaced.map(id=>pupil(id)?.name).join(', ')} ${replaced.length===1?'hat':'haben'} bereits eigene Kontaktdaten. Diese werden durch die Familiendaten ersetzt. Fortfahren?`))return;

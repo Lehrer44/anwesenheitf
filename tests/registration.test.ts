@@ -6,7 +6,8 @@ assert.deepEqual(splitName(' محمد  صوان الكبير '),{first:'محمد
 const f={...emptyFamily(),mother:'Amal',phones:[{label:'Mutter',number:'0171 1234567'},{label:'Vater',number:''}],street:'Hauptstr. 1',zip:'12345',city:'Berlin'};
 assert.equal(familyProblem(f),'');
 assert.match(familyProblem({...f,mother:''}),/Eltern/);assert.match(familyProblem({...f,phones:[{label:'',number:''}]}),/Telefonnummer/);
-assert.match(familyProblem({...f,phones:[{label:'',number:'abc12345'}]}),/prüfen/);assert.match(familyProblem({...f,zip:'1234'}),/Postleitzahl/);
+assert.match(familyProblem({...f,phones:[{label:'',number:'abc12345'}]}),/prüfen/);
+{const {contactProblem}=await import('../src/registration.ts');assert.equal(contactProblem({...emptyFamily(),city:''}),'');assert.equal(contactProblem({...emptyFamily(),phones:[{label:'',number:'030 123456'}]}),'');assert.equal(contactProblem({...emptyFamily(),father:'Karim'}),'');assert.match(contactProblem({...emptyFamily(),phones:[{label:'',number:'abc'}]}),/prüfen/);}assert.match(familyProblem({...f,zip:'1234'}),/Postleitzahl/);
 const child={first:'Lina',last:'Beispiel',gender:'w' as const,birthday:'2016-03-02',group:'g1'};
 assert.equal(childProblem(child,'2026-06-01'),'');assert.match(childProblem({...child,gender:''},'2026-06-01',1),/^Kind 2: .*Geschlecht/);assert.match(childProblem({...child,birthday:'2030-01-01'},'2026-06-01'),/Zukunft/);
 assert.match(childProblem({...child,birthday:''},'2026-06-01'),/vollständig/);assert.match(childProblem({...child,birthday:'2016-02-30'},'2026-06-01'),/vollständig/);
