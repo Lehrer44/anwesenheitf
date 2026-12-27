@@ -131,8 +131,9 @@ service cloud.firestore {
     && d.updatedAt is timestamp && d.updatedAt<=request.time;
   }
   function familyFields(d) {
-   return text(d.mother,150) && text(d.father,150) && (d.mother.size()>0 || d.father.size()>0)
-    && d.phones is list && d.phones.size()>=1 && d.phones.size()<=6
+   // The administration may leave parents and phones empty; registrations require them.
+   return text(d.mother,150) && text(d.father,150)
+    && d.phones is list && d.phones.size()<=6
     && text(d.street,150) && text(d.zip,10) && text(d.city,100)
     && text(d.signature,200000) && text(d.consent,6000);
   }
@@ -141,7 +142,8 @@ service cloud.firestore {
     && d.keys().hasOnly(['ownerUid','courseId','portal','children','mother','father','phones','street','zip','city','signature','consent','createdAt'])
     && id(d.ownerUid) && id(d.courseId) && d.portal is string && d.portal.matches('^[a-f0-9]{64}$')
     && d.children is list && d.children.size()>=1 && d.children.size()<=10
-    && familyFields(d) && d.street.size()>0 && d.signature.size()>0 && d.createdAt==request.time;
+    && familyFields(d) && (d.mother.size()>0 || d.father.size()>0) && d.phones.size()>=1
+    && d.street.size()>0 && d.signature.size()>0 && d.createdAt==request.time;
   }
   function validFamily(d) {
    return d.keys().hasAll(['mother','father','phones','street','zip','city','children','signature','consent','signedAt'])
