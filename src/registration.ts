@@ -8,8 +8,11 @@ export type Registration=FamilyInput&{id:string,children:ChildInput[],signature:
 export type Child={first:string,last:string,gender:Gender|'',birthday:string};
 // courses/{id}/families/{id}: contact data of one family; children are keyed by pupil ID.
 export type Family=FamilyInput&{id:string,children:Record<string,Child>,signature:string,consent:string,signedAt:string};
-// portals/{hash}/emergency/{pupil}: the only contact data teachers can read (all phone numbers, one per line, and the address).
-export type Emergency={phone:string,address:string};
+// portals/{hash}/emergency/{pupil}: what teachers can read: all phone numbers (one per line), the address and the siblings.
+export type Sibling={name:string,group:string,birthday:string};
+export type Emergency={phone:string,address:string,siblings?:Sibling[]};
+// Pupils as the emergency entries name them: shown name, class name and birthday.
+export type Roster=Map<string,{name:string,group:string,birthday?:string}>;
 export const maxChildren=10,maxPhones=6,minAge=5,signaturePrefix='data:image/png;base64,';
 export const genderLabel={m:'männlich',w:'weiblich'} as const;
 export const emptyChild=(group=''):ChildInput=>({first:'',last:'',gender:'',birthday:'',group});
@@ -75,6 +78,24 @@ export function cleanFamily(f:FamilyInput):FamilyInput{
 }
 export const cleanChild=(c:Child):Child=>({first:clip(c.first,80),last:clip(c.last,80),gender:c.gender==='m'||c.gender==='w'?c.gender:'',birthday:validDate(c.birthday)?c.birthday:''});
 export const emergencyOf=(f:FamilyInput):Emergency=>({phone:usedPhones(f.phones).slice(0,maxPhones).map(p=>(p.label?p.label+': ':'')+p.number).join('\n'),address:[f.street.trim(),[f.zip.trim(),f.city.trim()].filter(Boolean).join(' ')].filter(Boolean).join(', ')});
+export function emergencyFor(f:Family,pupil:string,roster:Roster):Emergency{
+ const siblings=Object.keys(f.children).filter(id=>id!==pupil&&roster.has(id)).map(id=>{const p=roster.get(id)!;return {name:p.name.slice(0,150),group:p.group.slice(0,100),birthday:p.birthday||f.children[id].birthday||''};}).slice(0,19);
+ return {...emergencyOf(f),...(siblings.length?{siblings}:{})};
+}
+// Linking siblings: the edited family takes the added pupils out of their former families (an emptied family goes),
+// released pupils keep a copy of the contact data in a family of their own.
+export function regroup(families:Family[],edited:Family,released:string[],newId:()=>string){
+ const upserts:Family[]=[edited],deletes:string[]=[],members=new Set(Object.keys(edited.children));
+ for(const f of families){
+  if(f.id===edited.id)continue;
+  const rest=Object.fromEntries(Object.entries(f.children).filter(([id])=>!members.has(id)));
+  if(Object.keys(rest).length===Object.keys(f.children).length)continue;
+  if(Object.keys(rest).length)upserts.push({...f,children:rest});else deletes.push(f.id);
+ }
+ const old=families.find(f=>f.id===edited.id);
+ for(const id of released){const child=old?.children[id];if(child&&!members.has(id))upserts.push({...edited,id:newId(),children:{[id]:child}});}
+ return {upserts,deletes};
+}
 export const emergencyPhones=(e:Emergency)=>e.phone.split('\n').map(x=>x.trim()).filter(Boolean);
 export const telLink=(phone:string)=>'tel:'+phone.replace(/^[^:]*:\s*/,'').replace(/[^+0-9]/g,'');
 // The text parents sign; it is stored with each registration as signed.
@@ -83,7 +104,7 @@ export function consentText(school:string){
  return [
   `Einwilligung in die Speicherung der Anmeldedaten – ${name}`,
   'Wir speichern die oben angegebenen Daten: Namen, Geschlecht und Geburtstag der Kinder, Namen der Eltern, Telefonnummern und Adresse. Wir nutzen sie, um die Kinder an unserer Schule zu verwalten (Anmeldung, Klasse, Anwesenheit) und um im Notfall die Eltern zu erreichen.',
-  'Wir verwenden die Daten nur für diese Zwecke. Wir geben sie nicht an Dritte weiter, nutzen sie nicht für Werbung und missbrauchen sie nicht. Alle Daten sieht nur die Schulverwaltung. Lehrkräfte sehen für Notfälle nur die Telefonnummern und die Adresse.',
+  'Wir verwenden die Daten nur für diese Zwecke. Wir geben sie nicht an Dritte weiter, nutzen sie nicht für Werbung und missbrauchen sie nicht. Alle Daten sieht nur die Schulverwaltung. Lehrkräfte sehen für Notfälle nur die Telefonnummern, die Adresse und welche Geschwister an der Schule sind.',
   'Die Daten werden verschlüsselt bei Google Firebase gespeichert, auf Servern in Frankfurt am Main (Deutschland, Europäische Union).',
   'Damit die Adresse richtig geschrieben wird, schlägt das Formular beim Tippen Berliner Adressen vor. Dafür wird nur der eingetippte Teil der Adresse an den Kartendienst Photon (komoot, Deutschland) gesendet, ohne Namen.',
   'Verlässt ein Kind die Schule, werden seine Daten gelöscht.',

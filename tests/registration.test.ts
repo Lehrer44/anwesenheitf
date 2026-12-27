@@ -22,6 +22,16 @@ const two=emergencyOf({...f,phones:[{label:'Mutter',number:'0171 1234567'},{labe
 const {emergencyPhones}=await import('../src/registration.ts');assert.deepEqual(emergencyPhones(two),['Mutter: 0171 1234567','030 123456']);
 assert.equal(telLink('Mutter: +49 171 / 123-4567'),'tel:+491711234567');
 const text=consentText('Wochenendschule');for(const part of ['Wochenendschule','Frankfurt','nicht an Dritte','gelöscht','Unterschrift','Notfall','Telefonnummern','Photon'])assert.ok(text.includes(part),part);
+const {regroup,emergencyFor}=await import('../src/registration.ts');
+const kid=(first:string)=>({first,last:'H',gender:'w' as const,birthday:'2016-01-01'});
+const fam=(id:string,children:Record<string,ReturnType<typeof kid>>)=>({...f,id,children,signature:'',consent:'',signedAt:''});
+const A=fam('A',{a1:kid('A1'),a2:kid('A2')}),B=fam('B',{b1:kid('B1')}),C=fam('C',{c1:kid('C1'),c2:kid('C2')});
+// a2 is released, b1 (whole family) and c1 join A.
+const g=regroup([A,B,C],{...A,children:{a1:kid('A1'),b1:kid('B1'),c1:kid('C1')}},['a2'],()=>'N');
+assert.deepEqual(g.deletes,['B']);assert.deepEqual(g.upserts.map(x=>[x.id,Object.keys(x.children)]),[['A',['a1','b1','c1']],['C',['c2']],['N',['a2']]]);
+const roster=new Map([['a1',{name:'Lina H',group:'Klasse 1',birthday:'2016-01-01'}],['b1',{name:'Omar H',group:'Klasse 2'}]]);
+assert.deepEqual(emergencyFor(g.upserts[0],'a1',roster).siblings,[{name:'Omar H',group:'Klasse 2',birthday:'2016-01-01'}]);
+assert.equal(emergencyFor(B,'b1',roster).siblings,undefined);
 const {cleanRegistration}=await import('../src/firebase-contacts.ts');
 const junk=cleanRegistration('r1',{children:[{first:5},{}],phones:'x',mother:['a'],signature:7});
 assert.equal(junk.children.length,2);assert.equal(junk.children[0].first,'');assert.deepEqual(junk.phones,[]);assert.equal(junk.mother,'');assert.equal(junk.signature,'');assert.equal(junk.createdAt,'');

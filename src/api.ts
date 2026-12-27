@@ -5,7 +5,7 @@ import {auth,db,configured} from './firebase';
 import {collection,doc,getDoc,getDocs,limit,onSnapshot,orderBy,query,runTransaction,serverTimestamp,where,writeBatch,type Unsubscribe} from 'firebase/firestore';
 import {courseToday} from './model';
 import {statsDays} from './school-stats';
-import {initial,mutate,needsTeacherSync,type State} from './model';
+import {displayClassName,initial,mutate,needsTeacherSync,type State} from './model';
 import {documentsFor,groupState,tokenHash,type Channel,type Lesson,type Portal,type Staff,type StaffDay} from './firebase-data';
 import type {Status} from './model';
 export {configured};
@@ -171,9 +171,14 @@ export async function watchSchoolDay(classes:{id:string,token:string}[],date:str
 }
 
 // Registration and contact data: the school link only sends, the administration reads and accepts.
-import {submitRegistration,watchRegistrations,watchFamilies,saveFamily,familyFromRegistration,registrationPupils,deleteRegistration,removePupilContacts,moveEmergency,readEmergency,type PortalRef} from './firebase-contacts';
-import type {ChildInput,Emergency,Family,FamilyInput,Registration} from './registration';
+import {submitRegistration,watchRegistrations,watchFamilies,saveFamily,saveFamilies,familyFromRegistration,registrationPupils,deleteRegistration,removePupilContacts,moveEmergency,readEmergency,type PortalRef} from './firebase-contacts';
+import type {ChildInput,Emergency,Family,FamilyInput,Registration,Roster} from './registration';
 export type {Family,Registration} from './registration';
+// Names and classes as the emergency entries show them to teachers.
+export function rosterOf(state:State):Roster{
+ const classes=new Map(state.groups.map(g=>[g.id,displayClassName(g.name)]));
+ return new Map(state.students.filter(p=>!p.archived).map(p=>[p.id,{name:p.name,group:classes.get(p.group)||'',birthday:p.birthday}]));
+}
 async function ownerPortal(course:string,state:State):Promise<PortalRef|null>{
  const {db}=services(),meta=await getDoc(doc(db,'courses',course));if(!meta.exists())throw Error('Kurs nicht gefunden.');
  return state.school?{hash:await tokenHash(state.school.portal),ownerUid:meta.data().ownerUid,courseId:course}:null;
@@ -192,17 +197,19 @@ export async function watchContacts(course:string,onChange:(value:{registrations
 // groups: class chosen by the administration per registration and child (defaults to the teacher's choice).
 export async function acceptRegistrations(course:string,state:State,list:Registration[],groups:Record<string,Record<number,string>>={}){
  const {db}=services(),portal=await ownerPortal(course,state);
- for(const r of list)await saveFamily(db,course,portal,familyFromRegistration(r));
+ // The new pupils are not in the state yet: the emergency entries name them as registered.
+ const roster=rosterOf(state);for(const r of list)for(const p of registrationPupils(r,groups[r.id]))roster.set(p.id,{name:p.name,group:displayClassName(state.groups.find(g=>g.id===p.group)?.name||''),birthday:p.birthday});
+ for(const r of list)await saveFamily(db,course,portal,familyFromRegistration(r),roster);
  const result=await courseRequest({action:'enroll',pupils:list.flatMap(r=>registrationPupils(r,groups[r.id]))},{course,token:''});
  for(const r of list)await deleteRegistration(db,r.id);
  return result;
 }
 export async function rejectRegistration(id:string){owner();await deleteRegistration(services().db,id);}
-export async function saveContacts(course:string,state:State,family:Family){owner();await saveFamily(services().db,course,await ownerPortal(course,state),family);}
-export async function deleteContacts(course:string,state:State,families:Family[],pupil:string){owner();const portal=await ownerPortal(course,state);await removePupilContacts(services().db,course,portal?.hash||'',families,pupil);}
+export async function saveContacts(course:string,state:State,upserts:Family[],deletes:string[]){owner();await saveFamilies(services().db,course,await ownerPortal(course,state),upserts,deletes,rosterOf(state));}
+export async function deleteContacts(course:string,state:State,families:Family[],pupil:string){owner();await removePupilContacts(services().db,course,await ownerPortal(course,state),families,pupil,rosterOf(state));}
 export async function renewEmergency(course:string,oldPortalToken:string,state:State,families:Family[]){
  owner();const portal=await ownerPortal(course,state);if(!portal)return;
- await moveEmergency(services().db,oldPortalToken?await tokenHash(oldPortalToken):'',portal,families);
+ await moveEmergency(services().db,oldPortalToken?await tokenHash(oldPortalToken):'',portal,families,rosterOf(state));
 }
 export async function emergencyContact(access:Access,pupil:string):Promise<Emergency|null>{
  await groupUser();if(!access.school)return null;return await readEmergency(services().db,await tokenHash(access.school),pupil);
